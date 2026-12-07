@@ -7,7 +7,7 @@ sdk: static
 app_file: index.html
 pinned: false
 license: mit
-short_description: How FlashMask-3 skips masked tiles on Hopper, re-measured on an H100
+short_description: FlashMask-3 tile skipping on Hopper, re-measured on H100
 ---
 
 # Explainer page
