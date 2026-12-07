@@ -1,0 +1,18 @@
+/usr/local/lib/python3.12/dist-packages/magi_attention/__init__.py:38: UserWarning: Failed to import magi_attn_comm extension module. Please make sure MagiAttention is properly installed. Original error message: cannot import name 'magi_attn_comm' from partially initialized module 'magi_attention' (most likely due to a circular import) (/usr/local/lib/python3.12/dist-packages/magi_attention/__init__.py)
+  warnings.warn(
+META {"nvidia_smi": "NVIDIA H100 80GB HBM3, GPU-499fd63a-31bd-8271-f9a6-983024e21393, 620.70.06, 1980 MHz, 700.00 W", "paddle": null, "torch": "2.9.0a0+145a3a7bda.nv25.10", "torch_cuda": "13.0", "triton": "3.4.0", "magi_attention": "1.1.0.post7+gd97b726b", "kernels": null, "calibration_bf16_matmul_8192_tflops": 738.8, "calibration_framework": "torch"}
+/usr/local/lib/python3.12/dist-packages/magi_attention/__init__.py:38: UserWarning: Failed to import magi_attn_comm extension module. Please make sure MagiAttention is properly installed. Original error message: cannot import name 'magi_attn_comm' from partially initialized module 'magi_attention' (most likely due to a circular import) (/usr/local/lib/python3.12/dist-packages/magi_attention/__init__.py)
+  warnings.warn(
+CHECK magi  Full                     mask_agreement=1.000000 err_vs_own_mask=0.0004 err_vs_flashmask_mask=0.0004
+CHECK magi  Causal                   mask_agreement=1.000000 err_vs_own_mask=0.0068 err_vs_flashmask_mask=0.0068
+CHECK magi  Sliding Window           mask_agreement=0.999771 err_vs_own_mask=0.0068 err_vs_flashmask_mask=0.2934
+CHECK magi  Causal Document Mask     mask_agreement=1.000000 err_vs_own_mask=0.0086 err_vs_flashmask_mask=0.0086
+CHECK magi  Document Mask            mask_agreement=1.000000 err_vs_own_mask=0.0010 err_vs_flashmask_mask=0.0010
+CHECK magi  Share Question Mask      mask_agreement=0.940709 err_vs_own_mask=0.0086 err_vs_flashmask_mask=0.3258 err_vs_own_mask_with_atomic_reduction=0.1312
+CHECK magi  Global Sliding Window    mask_agreement=0.992707 err_vs_own_mask=0.1203 err_vs_flashmask_mask=0.3184 err_vs_own_mask_with_atomic_reduction=0.0326
+CHECK magi  Causal Blockwise Mask    mask_agreement=1.000000 err_vs_own_mask=0.0073 err_vs_flashmask_mask=0.0073
+CHECK magi  Prefix LM Document Mask  mask_agreement=1.000000 err_vs_own_mask=0.0022 err_vs_flashmask_mask=0.0022
+CHECK magi  Prefix LM Causal Mask    mask_agreement=1.000000 err_vs_own_mask=0.0006 err_vs_flashmask_mask=0.0006
+CHECK magi  QK-sparse Mask           mask_agreement=1.000000 err_vs_own_mask=0.0068 err_vs_flashmask_mask=0.0068
+CHECK magi  Random Eviction Mask     mask_agreement=0.875061 err_vs_own_mask=4.2889 err_vs_flashmask_mask=4.2915 err_vs_own_mask_with_atomic_reduction=0.0068
+CHECK worst 4.2889 (bf16 inputs; < 0.05 expected)

@@ -1,0 +1,60 @@
+META {"nvidia_smi": "NVIDIA H100 80GB HBM3, GPU-0d98955a-4ff9-7171-05ef-1d17b48ef8c3, 620.70.06, 1980 MHz, 700.00 W", "paddle": null, "torch": "2.8.0+cu128", "torch_cuda": "12.8", "triton": "3.4.0", "magi_attention": null, "kernels": "0.19.1", "calibration_bf16_matmul_8192_tflops": 745.3, "calibration_framework": "torch"}
+Using the default sparsity block size: 128
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/site-packages/huggingface_hub/utils/_http.py", line 880, in hf_raise_for_status
+    response.raise_for_status()
+  File "/usr/local/lib/python3.12/site-packages/httpx2/_models.py", line 842, in raise_for_status
+    raise HTTPStatusError(message, request=request, response=self)
+httpx2.HTTPStatusError: Client error '404 Not Found' for url 'https://huggingface.co/api/kernels/kernels-community/flash-attn3/tree/e29f138fc363b396e5d2706c8a5f6fa7d36f41e0/build?recursive=false&expand=false'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/404
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/root/repro/scripts/torch_bench.py", line 244, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/root/repro/scripts/torch_bench.py", line 236, in main
+    return cmd_correctness(args)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/root/repro/scripts/torch_bench.py", line 191, in cmd_correctness
+    fa3 = fa3_module()
+          ^^^^^^^^^^^^
+  File "/root/repro/scripts/torch_bench.py", line 113, in fa3_module
+    return get_kernel(FA3_REPO, revision=FA3_REVISION)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/kernels/_internals/load.py", line 194, in get_kernel
+    return get_kernel_with_resolver(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/kernels/_internals/load.py", line 114, in get_kernel_with_resolver
+    tree = resolve_kernel_tree(
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/kernels/_internals/deps.py", line 115, in resolve_kernel_tree
+    location = resolver.resolve(api=api, backend=backend, kernel=kernel) if resolver else None
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/kernels/_internals/resolver.py", line 293, in resolve
+    location = resolver.resolve(api=api, backend=backend, kernel=kernel)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/kernels/_internals/resolver.py", line 320, in resolve
+    return resolve_hub_kernel(kernel.repo_id, api=api, revision=revision, backend=backend)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/kernels/_internals/resolver.py", line 141, in resolve_hub_kernel
+    variants = get_variants(
+               ^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/kernels/_internals/variants.py", line 512, in get_variants
+    variant_strs = {item.path.split("/")[-1] for item in tree if isinstance(item, RepoFolder)}
+                                                         ^^^^
+  File "/usr/local/lib/python3.12/site-packages/huggingface_hub/hf_api.py", line 4170, in list_repo_tree
+    for page, _ in self._iter_repo_tree_pages(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/huggingface_hub/hf_api.py", line 4205, in _iter_repo_tree_pages
+    for page, finished in _paginate_pages(
+                          ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/huggingface_hub/utils/_pagination.py", line 42, in _paginate_pages
+    hf_raise_for_status(r)
+  File "/usr/local/lib/python3.12/site-packages/huggingface_hub/utils/_http.py", line 896, in hf_raise_for_status
+    raise _format(RevisionNotFoundError, message, response, repo_type=repo_type, repo_id=repo_id) from e
+huggingface_hub.errors.RevisionNotFoundError: 404 Client Error. (Request ID: Root=1-6b16c871-49e46f0561c0da9f05f1b30e;ec9265c9-c3ca-4371-abbd-732d0dc60862)
+
+Revision Not Found for url: https://huggingface.co/api/kernels/kernels-community/flash-attn3/tree/e29f138fc363b396e5d2706c8a5f6fa7d36f41e0/build?recursive=false&expand=false.
+Invalid rev id: e29f138fc363b396e5d2706c8a5f6fa7d36f41e0

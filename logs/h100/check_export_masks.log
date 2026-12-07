@@ -1,0 +1,4 @@
+W1207 14:53:16.975891     4 gpu_resources.cc:116] Please NOTE: device: 0, GPU Compute Capability: 9.0, Driver API Version: 13.5, Runtime API Version: 12.9
+META {"nvidia_smi": "NVIDIA H100 80GB HBM3, GPU-a8a52fe8-c18e-5ad0-a135-3a351efd6c6e, 620.70.06, 1980 MHz, 700.00 W", "paddle": "3.4.0", "paddle_commit": "9ec620dd44571852155d520574fb32ee04c4ec8d", "paddle_cuda": "12.9", "torch": null, "triton": null, "magi_attention": null, "kernels": null, "calibration_bf16_matmul_8192_tflops": 716.4, "calibration_framework": "paddle"}
+W1207 14:53:20.144959    17 gpu_resources.cc:116] Please NOTE: device: 0, GPU Compute Capability: 9.0, Driver API Version: 13.5, Runtime API Version: 12.9
+wrote 22 arrays to /tmp/masks.npz

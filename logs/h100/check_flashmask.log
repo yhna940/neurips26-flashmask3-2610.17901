@@ -1,0 +1,28 @@
+W1207 14:53:24.173753    28 gpu_resources.cc:116] Please NOTE: device: 0, GPU Compute Capability: 9.0, Driver API Version: 13.5, Runtime API Version: 12.9
+META {"nvidia_smi": "NVIDIA H100 80GB HBM3, GPU-a8a52fe8-c18e-5ad0-a135-3a351efd6c6e, 620.70.06, 1980 MHz, 700.00 W", "paddle": "3.4.0", "paddle_commit": "9ec620dd44571852155d520574fb32ee04c4ec8d", "paddle_cuda": "12.9", "torch": null, "triton": null, "magi_attention": null, "kernels": null, "calibration_bf16_matmul_8192_tflops": 744.0, "calibration_framework": "paddle"}
+W1207 14:53:27.373620    41 gpu_resources.cc:116] Please NOTE: device: 0, GPU Compute Capability: 9.0, Driver API Version: 13.5, Runtime API Version: 12.9
+CHECK flashmask3 Full                     max_abs_err=0.0004
+CHECK flashmask  Full                     max_abs_err=0.0004
+CHECK flashmask3 Causal                   max_abs_err=0.0067
+CHECK flashmask  Causal                   max_abs_err=0.0067
+CHECK flashmask3 Sliding Window           max_abs_err=0.0067
+CHECK flashmask  Sliding Window           max_abs_err=0.0067
+CHECK flashmask3 Global Sliding Window    max_abs_err=0.0019
+CHECK flashmask  Global Sliding Window    max_abs_err=0.0019
+CHECK flashmask3 Causal Document Mask     max_abs_err=0.0085
+CHECK flashmask  Causal Document Mask     max_abs_err=0.0085
+CHECK flashmask3 Document Mask            max_abs_err=0.0010
+CHECK flashmask  Document Mask            max_abs_err=0.0010
+CHECK flashmask3 Share Question Mask      max_abs_err=0.0085
+CHECK flashmask  Share Question Mask      max_abs_err=0.0085
+CHECK flashmask3 Causal Blockwise Mask    max_abs_err=0.0071
+CHECK flashmask  Causal Blockwise Mask    max_abs_err=0.0071
+CHECK flashmask3 Prefix LM Document Mask  max_abs_err=0.0023
+CHECK flashmask  Prefix LM Document Mask  max_abs_err=0.0023
+CHECK flashmask3 Prefix LM Causal Mask    max_abs_err=0.0006
+CHECK flashmask  Prefix LM Causal Mask    max_abs_err=0.0006
+CHECK flashmask3 QK-sparse Mask           max_abs_err=0.0067
+CHECK flashmask  QK-sparse Mask           max_abs_err=0.0067
+CHECK flashmask3 Random Eviction Mask     max_abs_err=0.0067
+CHECK flashmask  Random Eviction Mask     max_abs_err=0.0067
+CHECK worst max_abs_err=0.0085 (bf16 inputs; < 0.05 expected)

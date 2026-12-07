@@ -1,0 +1,12 @@
+[project]
+name = "neurips26-flashmask3-repro"
+version = "0.1.0"
+description = "Reproduction of the single-GPU claims of FlashMask-3 (arXiv 2610.17901) on one H100"
+requires-python = ">=3.12"
+dependencies = [
+    "modal==1.7.0",
+    "numpy>=2.0",
+]
+
+[tool.uv]
+package = false
