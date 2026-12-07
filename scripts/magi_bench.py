@@ -89,7 +89,7 @@ def batched(ranges, B: int, S: int):
 
 def ffa(q, k, v, rng, mask: str, atomic: bool = False):
     """The harness's call. atomic=True keeps the forward atomic reduction on for every
-    mask (the supplementary `magi_atomic` method), which overlapping q ranges need."""
+    mask (the supplementary `magi_atomic` method)."""
     qr, kr, tm = (torch.tensor(x, device="cuda", dtype=torch.int32) for x in rng)
     disable = (mask in NO_ATOMIC) and not atomic
     call = lambda: bmg.ffa_func(q, k, v, qr, kr, tm, disable_fwd_atomic_reduction=disable)  # noqa: E731

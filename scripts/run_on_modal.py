@@ -208,7 +208,7 @@ METHODS = {
     "fa3": (torch_job, ["torch_bench.py", "bench", "--method", "fa3"]),
     "magi": (magi_job, ["magi_bench.py", "bench"]),
     # Supplementary, not judged: the three masks where the harness disables the forward
-    # atomic reduction although their q ranges overlap, measured with it on.
+    # atomic reduction, measured with it on (the 4K check found wrong outputs for two).
     "magi_atomic": (magi_job, ["magi_bench.py", "bench", "--atomic-reduction", "--masks",
                                "Share Question Mask", "Global Sliding Window", "Random Eviction Mask"]),
 }

@@ -34,7 +34,7 @@ window.REPRO = {
   "fa3": "FlashAttention-3"
  },
  "measured": true,
- "overall": "inconclusive",
+ "overall": "consistent",
  "gains": [
   {
    "baseline": "flashmask",
@@ -63,14 +63,14 @@ window.REPRO = {
   {
    "baseline": "magi",
    "name": "MagiAttention",
-   "verdict": "inconclusive",
-   "ours": null,
-   "oursMin": null,
-   "oursMax": null,
+   "verdict": "verified",
+   "ours": 0.2754178952079098,
+   "oursMin": -0.0198538770158041,
+   "oursMax": 0.928369691052904,
    "paper": 0.15,
    "paperMin": 0.02,
    "paperMax": 0.441,
-   "cells": "0/33"
+   "cells": "33/33"
   }
  ],
  "fig5": [
@@ -86,7 +86,7 @@ window.REPRO = {
     "paper": 394.0
    },
    "magi": {
-    "ours": null,
+    "ours": 541.4,
     "paper": 514.0
    },
    "flashmask3": {
@@ -106,7 +106,7 @@ window.REPRO = {
     "paper": 342.0
    },
    "magi": {
-    "ours": null,
+    "ours": 481.9,
     "paper": 490.0
    },
    "flashmask3": {
@@ -126,7 +126,7 @@ window.REPRO = {
     "paper": 219.0
    },
    "magi": {
-    "ours": null,
+    "ours": 155.6,
     "paper": 208.0
    },
    "flashmask3": {
@@ -146,7 +146,7 @@ window.REPRO = {
     "paper": 264.0
    },
    "magi": {
-    "ours": null,
+    "ours": 256.4,
     "paper": 289.0
    },
    "flashmask3": {
@@ -166,7 +166,7 @@ window.REPRO = {
     "paper": 300.0
    },
    "magi": {
-    "ours": null,
+    "ours": 363.2,
     "paper": 382.0
    },
    "flashmask3": {
@@ -186,7 +186,7 @@ window.REPRO = {
     "paper": 225.0
    },
    "magi": {
-    "ours": null,
+    "ours": 270.9,
     "paper": 219.0
    },
    "flashmask3": {
@@ -206,7 +206,7 @@ window.REPRO = {
     "paper": 255.0
    },
    "magi": {
-    "ours": null,
+    "ours": 228.6,
     "paper": 297.0
    },
    "flashmask3": {
@@ -226,7 +226,7 @@ window.REPRO = {
     "paper": 317.0
    },
    "magi": {
-    "ours": null,
+    "ours": 267.9,
     "paper": 410.0
    },
    "flashmask3": {
@@ -246,7 +246,7 @@ window.REPRO = {
     "paper": 265.0
    },
    "magi": {
-    "ours": null,
+    "ours": 211.9,
     "paper": 281.0
    },
    "flashmask3": {
@@ -266,7 +266,7 @@ window.REPRO = {
     "paper": 347.0
    },
    "magi": {
-    "ours": null,
+    "ours": 494.3,
     "paper": 491.0
    },
    "flashmask3": {
@@ -286,7 +286,7 @@ window.REPRO = {
     "paper": 340.0
    },
    "magi": {
-    "ours": null,
+    "ours": 323.0,
     "paper": 448.0
    },
    "flashmask3": {
@@ -306,7 +306,7 @@ window.REPRO = {
     "paper": 292.0
    },
    "magi": {
-    "ours": null,
+    "ours": 3.0,
     "paper": 8.0
    },
    "flashmask3": {
@@ -326,7 +326,7 @@ window.REPRO = {
     "paper": 408.0
    },
    "magi": {
-    "ours": null,
+    "ours": 588.8,
     "paper": 593.0
    },
    "flashmask3": {
@@ -346,7 +346,7 @@ window.REPRO = {
     "paper": 371.0
    },
    "magi": {
-    "ours": null,
+    "ours": 568.3,
     "paper": 565.0
    },
    "flashmask3": {
@@ -366,7 +366,7 @@ window.REPRO = {
     "paper": 310.0
    },
    "magi": {
-    "ours": null,
+    "ours": 372.2,
     "paper": 402.0
    },
    "flashmask3": {
@@ -386,7 +386,7 @@ window.REPRO = {
     "paper": 295.0
    },
    "magi": {
-    "ours": null,
+    "ours": 338.2,
     "paper": 368.0
    },
    "flashmask3": {
@@ -406,7 +406,7 @@ window.REPRO = {
     "paper": 314.0
    },
    "magi": {
-    "ours": null,
+    "ours": 436.9,
     "paper": 373.0
    },
    "flashmask3": {
@@ -426,7 +426,7 @@ window.REPRO = {
     "paper": 253.0
    },
    "magi": {
-    "ours": null,
+    "ours": 360.0,
     "paper": 284.0
    },
    "flashmask3": {
@@ -446,7 +446,7 @@ window.REPRO = {
     "paper": 324.0
    },
    "magi": {
-    "ours": null,
+    "ours": 433.0,
     "paper": 465.0
    },
    "flashmask3": {
@@ -466,7 +466,7 @@ window.REPRO = {
     "paper": 328.0
    },
    "magi": {
-    "ours": null,
+    "ours": 309.5,
     "paper": 464.0
    },
    "flashmask3": {
@@ -486,7 +486,7 @@ window.REPRO = {
     "paper": 293.0
    },
    "magi": {
-    "ours": null,
+    "ours": 282.8,
     "paper": 361.0
    },
    "flashmask3": {
@@ -506,7 +506,7 @@ window.REPRO = {
     "paper": 372.0
    },
    "magi": {
-    "ours": null,
+    "ours": 572.3,
     "paper": 580.0
    },
    "flashmask3": {
@@ -526,7 +526,7 @@ window.REPRO = {
     "paper": 371.0
    },
    "magi": {
-    "ours": null,
+    "ours": 404.2,
     "paper": 543.0
    },
    "flashmask3": {
@@ -546,7 +546,7 @@ window.REPRO = {
     "paper": 310.0
    },
    "magi": {
-    "ours": null,
+    "ours": 2.8,
     "paper": 8.0
    },
    "flashmask3": {
@@ -566,7 +566,7 @@ window.REPRO = {
     "paper": 415.0
    },
    "magi": {
-    "ours": null,
+    "ours": 583.0,
     "paper": 595.0
    },
    "flashmask3": {
@@ -586,7 +586,7 @@ window.REPRO = {
     "paper": 377.0
    },
    "magi": {
-    "ours": null,
+    "ours": 579.6,
     "paper": 581.0
    },
    "flashmask3": {
@@ -606,7 +606,7 @@ window.REPRO = {
     "paper": 358.0
    },
    "magi": {
-    "ours": null,
+    "ours": 514.7,
     "paper": 523.0
    },
    "flashmask3": {
@@ -626,7 +626,7 @@ window.REPRO = {
     "paper": 353.0
    },
    "magi": {
-    "ours": null,
+    "ours": 500.5,
     "paper": 514.0
    },
    "flashmask3": {
@@ -646,7 +646,7 @@ window.REPRO = {
     "paper": 367.0
    },
    "magi": {
-    "ours": null,
+    "ours": 548.4,
     "paper": 561.0
    },
    "flashmask3": {
@@ -666,7 +666,7 @@ window.REPRO = {
     "paper": 330.0
    },
    "magi": {
-    "ours": null,
+    "ours": 518.7,
     "paper": 469.0
    },
    "flashmask3": {
@@ -686,7 +686,7 @@ window.REPRO = {
     "paper": 362.0
    },
    "magi": {
-    "ours": null,
+    "ours": 540.9,
     "paper": 545.0
    },
    "flashmask3": {
@@ -706,7 +706,7 @@ window.REPRO = {
     "paper": 366.0
    },
    "magi": {
-    "ours": null,
+    "ours": 376.9,
     "paper": 563.0
    },
    "flashmask3": {
@@ -726,7 +726,7 @@ window.REPRO = {
     "paper": 354.0
    },
    "magi": {
-    "ours": null,
+    "ours": 421.6,
     "paper": 513.0
    },
    "flashmask3": {
@@ -746,7 +746,7 @@ window.REPRO = {
     "paper": 380.0
    },
    "magi": {
-    "ours": null,
+    "ours": 578.6,
     "paper": 589.0
    },
    "flashmask3": {
@@ -766,7 +766,7 @@ window.REPRO = {
     "paper": 380.0
    },
    "magi": {
-    "ours": null,
+    "ours": 439.2,
     "paper": 580.0
    },
    "flashmask3": {
@@ -786,7 +786,7 @@ window.REPRO = {
     "paper": 316.0
    },
    "magi": {
-    "ours": null,
+    "ours": 2.7,
     "paper": 8.0
    },
    "flashmask3": {

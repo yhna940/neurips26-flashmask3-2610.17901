@@ -401,6 +401,21 @@ def render(paper: dict, ours: dict | None) -> tuple[str, dict[str, str]]:
         for c in ours["failed"]:
             lines.append(f"| {c['method']} | {seq_label(c['seq_len'])} | {c['mask']} | {c.get('sample')} | {c.get('status')} |")
         lines.append("")
+    # Supplementary: MagiAttention with the forward atomic reduction on (not judged).
+    sup = [(s, m) for s in SEQS for m in FIG5_MASKS if ("magi_atomic", s, m) in ours["agg"]]
+    if sup:
+        lines += ["## Supplementary: MagiAttention with atomic reduction on (not judged)", "",
+                  "The harness passes `disable_fwd_atomic_reduction=True` for these three masks. At 4K that gives "
+                  "wrong outputs for Global Sliding Window and Random Eviction, and turning the atomic reduction on "
+                  "fixes them but breaks Share Question (see the correctness table). The judged numbers use the "
+                  "harness setting; this table adds the other one.", "",
+                  "| Seq | Mask | Harness setting | Atomic reduction on | FlashMask-3 |", "|---|---|---|---|---|"]
+        a = ours["agg"]
+        for s, m in sup:
+            lines.append(f"| {s} | {m} | {a[('magi', s, m)]['total_tflops']:.0f} | {a[('magi_atomic', s, m)]['total_tflops']:.0f} | "
+                         f"{a[('flashmask3', s, m)]['total_tflops']:.0f} |")
+        lines.append("")
+
     lines += ["## Decisions made after the first measurement", "",
               "- Paddle runs Full and Causal without a startend tensor on FA3 (Appendix D.4 says Figure 5 does "
               "the same). Our first run showed FlashMask-3 = FA3 on these two masks, unlike Table 6. Tables 6 "
@@ -408,8 +423,8 @@ def render(paper: dict, ours: dict | None) -> tuple[str, dict[str, str]]:
               "nothing) for Full and Causal and use it there. The rules and thresholds did not change; the "
               "verdict with FA3 dispatch is reported in the Verdict table as a supplementary row.",
               "- `magi_atomic` (not judged): the harness passes `disable_fwd_atomic_reduction=True` for Share "
-              "Question, Global Sliding Window, and Random Eviction, whose q ranges overlap; our 4K check shows "
-              "wrong outputs there, so these three masks are also measured with the atomic reduction on.", ""]
+              "Question, Global Sliding Window, and Random Eviction; our 4K check found wrong outputs for two of "
+              "them with that setting, so these three masks are also measured with the atomic reduction on.", ""]
     lines += check_section()
     lines += ["## Runs", ""] + [f"- `{f}`: {json.dumps(m, sort_keys=True)}" for f, m in zip(ours["files"], ours["runs"])] + [""]
     return "\n".join(lines), sections
