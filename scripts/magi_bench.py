@@ -87,9 +87,12 @@ def batched(ranges, B: int, S: int):
     return qb, kb, list(t) * B
 
 
-def ffa(q, k, v, rng, mask: str):
+def ffa(q, k, v, rng, mask: str, atomic: bool = False):
+    """The harness's call. atomic=True keeps the forward atomic reduction on for every
+    mask (the supplementary `magi_atomic` method), which overlapping q ranges need."""
     qr, kr, tm = (torch.tensor(x, device="cuda", dtype=torch.int32) for x in rng)
-    call = lambda: bmg.ffa_func(q, k, v, qr, kr, tm, disable_fwd_atomic_reduction=(mask in NO_ATOMIC))  # noqa: E731
+    disable = (mask in NO_ATOMIC) and not atomic
+    call = lambda: bmg.ffa_func(q, k, v, qr, kr, tm, disable_fwd_atomic_reduction=disable)  # noqa: E731
     return call
 
 
@@ -100,14 +103,14 @@ def cmd_bench(args) -> int:
         S, B = case.seq_len, common.batch_for(case.seq_len)
         builders = mask_ranges(case)
         for mask in common.masks_for(case, args.masks):
-            cell = common.Cell("magi", S, mask, case.sample, B)
+            cell = common.Cell("magi_atomic" if args.atomic_reduction else "magi", S, mask, case.sample, B)
 
             def body():
                 one = builders[mask]()
                 density = 1.0 - bmg.calculate_sparsity(one[0], one[1], one[2], S, S)
                 q, k, v = (torch.randn(B * S, H, D, device="cuda", dtype=torch.bfloat16, requires_grad=True) for _ in range(3))
                 g = torch.randn(B * S, H, D, device="cuda", dtype=torch.bfloat16)
-                call = ffa(q, k, v, batched(one, B, S), mask)
+                call = ffa(q, k, v, batched(one, B, S), mask, atomic=args.atomic_reduction)
                 # Random Eviction runs at ~8 TFLOPs/s in the paper (over 50x slower); cap it.
                 rep = args.slow_repeat if mask == "Random Eviction Mask" else args.repeat
                 wu = min(args.warmup, rep)
@@ -182,6 +185,8 @@ def main() -> int:
     b.add_argument("--warmup", type=int, default=common.WARMUP)
     b.add_argument("--repeat", type=int, default=common.REPEAT)
     b.add_argument("--slow-repeat", type=int, default=3, help="iterations for Random Eviction")
+    b.add_argument("--atomic-reduction", action="store_true",
+                   help="supplementary: keep the forward atomic reduction on (method magi_atomic)")
     c = sub.add_parser("correctness")
     c.add_argument("--masks", required=True)
     args = ap.parse_args()

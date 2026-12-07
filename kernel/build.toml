@@ -1,0 +1,94 @@
+[general]
+name = "flashmask3"
+license = "Apache-2.0"
+backends = ["cuda"]
+version = 1
+edition = 6
+upstream = "https://github.com/PaddlePaddle/flash-attention"
+
+[general.hub]
+repo-id = "yhna/flashmask3-kernel"
+
+[torch]
+src = [
+  "torch-ext/torch_binding.cpp",
+  "torch-ext/torch_binding.h",
+]
+
+[kernel.flashmask3]
+language = "cpp-cuda"
+# CUTLASS afa177 (the version the paper lists) is the v3.8.0 release.
+depends = ["torch", "cutlass_3_8"]
+# The kernel uses Hopper TMA/WGMMA instructions (sm_90a).
+cuda-capabilities = ["9.0a"]
+include = ["flashmask3_cuda"]
+src = [
+  "flashmask3_cuda/flash_api.cu",
+  "flashmask3_cuda/flash_api_torch.cu",
+  "flashmask3_cuda/flash_fwd_combine.cu",
+  "flashmask3_cuda/flash_prepare_scheduler.cu",
+  "flashmask3_cuda/instantiations/flash_fwd_hdim128_bf16_sm90.cu",
+  "flashmask3_cuda/instantiations/flash_bwd_hdim128_bf16_sm90.cu",
+  "flashmask3_cuda/instantiations/flash_bwd_hdim128_bf16_causal_sm90.cu",
+  "flashmask3_cuda/instantiations/flash_bwd_hdim128_bf16_determ_sm90.cu",
+  "flashmask3_cuda/instantiations/flash_bwd_hdim128_bf16_causal_determ_sm90.cu",
+  "flashmask3_cuda/block.h",
+  "flashmask3_cuda/copy_sm90_bulk_reduce.hpp",
+  "flashmask3_cuda/cuda_check.h",
+  "flashmask3_cuda/epilogue_bwd.hpp",
+  "flashmask3_cuda/epilogue_fwd.hpp",
+  "flashmask3_cuda/flash.h",
+  "flashmask3_cuda/flash_api.h",
+  "flashmask3_cuda/flash_bwd_kernel_sm80.h",
+  "flashmask3_cuda/flash_bwd_kernel_sm90.h",
+  "flashmask3_cuda/flash_bwd_launch_template.h",
+  "flashmask3_cuda/flash_bwd_postprocess_kernel.h",
+  "flashmask3_cuda/flash_bwd_preprocess_kernel.h",
+  "flashmask3_cuda/flash_fwd_combine_kernel.h",
+  "flashmask3_cuda/flash_fwd_combine_launch_template.h",
+  "flashmask3_cuda/flash_fwd_kernel_sm80.h",
+  "flashmask3_cuda/flash_fwd_kernel_sm90.h",
+  "flashmask3_cuda/flash_fwd_launch_template.h",
+  "flashmask3_cuda/flash_mask.hpp",
+  "flashmask3_cuda/heuristics.h",
+  "flashmask3_cuda/mainloop_bwd_sm80.hpp",
+  "flashmask3_cuda/mainloop_bwd_sm90_tma_gmma_ws.hpp",
+  "flashmask3_cuda/mainloop_fwd_sm80.hpp",
+  "flashmask3_cuda/mainloop_fwd_sm90_tma_gmma_ws.hpp",
+  "flashmask3_cuda/mask.h",
+  "flashmask3_cuda/named_barrier.hpp",
+  "flashmask3_cuda/pack_gqa.h",
+  "flashmask3_cuda/paged_kv.h",
+  "flashmask3_cuda/rotary.h",
+  "flashmask3_cuda/seqlen.h",
+  "flashmask3_cuda/sm90_pipeline_no_cluster.hpp",
+  "flashmask3_cuda/softmax.h",
+  "flashmask3_cuda/static_switch.h",
+  "flashmask3_cuda/tile_scheduler.hpp",
+  "flashmask3_cuda/tile_size.h",
+  "flashmask3_cuda/utils.h",
+]
+# Build exactly the configuration measured in the reproduction (head dim 128, bf16,
+# Hopper). PaddlePaddle's flash-attention CMake (csrc/CMakeLists.txt, target
+# flashmaskv2) already disables FP16, FP8, split, paged KV, softcap, PackGQA, and SM8x by
+# default; this build also drops head dims 64 and 256. Note the kernel's switch is spelled
+# FLASHMASK_V2_DISABLE_SM8x. The other flags are that target's nvcc options.
+cuda-flags = [
+  "-DFLASHMASK_V2_DISABLE_HDIM64",
+  "-DFLASHMASK_V2_DISABLE_HDIM96",
+  "-DFLASHMASK_V2_DISABLE_HDIM192",
+  "-DFLASHMASK_V2_DISABLE_HDIM256",
+  "-DFLASHMASK_V2_DISABLE_FP16",
+  "-DFLASHMASK_V2_DISABLE_FP8",
+  "-DFLASHMASK_V2_DISABLE_SPLIT",
+  "-DFLASHMASK_V2_DISABLE_PAGEDKV",
+  "-DFLASHMASK_V2_DISABLE_SOFTCAP",
+  "-DFLASHMASK_V2_DISABLE_PACKGQA",
+  "-DFLASHMASK_V2_DISABLE_SM8x",
+  "--use_fast_math",
+  "-DCUTE_SM90_EXTENDED_MMA_SHAPES_ENABLED",
+  "-DCUTLASS_ENABLE_GDC_FOR_SM90",
+  "-DCUTLASS_DEBUG_TRACE_LEVEL=0",
+  "-DNDEBUG",
+  "--expt-relaxed-constexpr",
+]

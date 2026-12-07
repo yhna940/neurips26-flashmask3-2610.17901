@@ -7,7 +7,17 @@ Intern Repro Hackathon.
 ## Verdict
 
 <!-- VERDICT:START -->
-No measurement yet. Verdict rules are committed and self-tested.
+**Overall: inconclusive** (the weakest of the claims below).
+
+| Claim | Paper | Ours | Verdict |
+|---|---|---|---|
+| Fig. 5: FlashMask-3 vs FlashMask, geomean fwd+bwd TFLOPs/s gain | +82.6% (range +44.9% to +140.5%) | +83.5% (range +48.7% to +142.5%, 36/36 cells) | verified |
+| Fig. 5: FlashMask-3 vs FlexAttention, geomean fwd+bwd TFLOPs/s gain | +55.3% (range +33.6% to +70.5%) | +50.3% (range +23.7% to +68.0%, 36/36 cells) | verified |
+| Fig. 5: FlashMask-3 vs MagiAttention, geomean fwd+bwd TFLOPs/s gain | +15.0% (range +2.0% to +44.1%) | 0/33 cells | inconclusive |
+| Table 6: FlashMask-3 / FA3 within 0.07 of the paper, 128K ratio >= 0.85 | 15/15 | 8/15 matched, 128K min 0.96 | consistent |
+| Table 7: FlashMask / FlashMask-3 forward within 0.10, FlashMask-3 faster | 15/15 | 15/15 matched, 15 wins | verified |
+| Table 7: FA3-style Hopper port column | published | no released code | not testable |
+| Supplementary: Tables 6 / 7 with Full and Causal sent to FA3 (no bounds) | - | 7/15 and 14/15 matched | consistent / verified |
 <!-- VERDICT:END -->
 
 ## Claims tested

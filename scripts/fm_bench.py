@@ -45,7 +45,19 @@ import fast_sparsity  # noqa: E402
 os.chdir(VENDOR)  # the harness opens kernel_test_seq_info.txt relative to the cwd
 import benchmark_flashmask as bm  # noqa: E402
 
-FLAG = {"flashmask3": 3, "flashmask": 2}
+FLAG = {"flashmask3": 3, "flashmask": 2, "flashmask3_explicit": 3}
+
+# With no startend tensor, Paddle sends Full and Causal to FA3 (the paper's Figure 5 says so).
+# Tables 6 and 7 compare the FlashMask-3 kernel itself on these masks, so the
+# `flashmask3_explicit` method passes bounds that mask nothing and runs the FM3 kernel.
+def explicit_full(B, S, H, D):
+    lts = paddle.full([B, 1, S, 1], S, dtype="int32")   # rows >= S masked below: none
+    ute = paddle.zeros([B, 1, S, 1], dtype="int32")      # rows < 0 masked above: none
+    return paddle.concat([lts, ute], axis=-1), False
+
+
+def explicit_causal(B, S, H, D):
+    return paddle.full([B, 1, S, 1], S, dtype="int32"), True
 
 
 def generators(case: common.Case) -> dict:
@@ -80,7 +92,9 @@ def cmd_bench(args) -> int:
     for case in cases:
         B = common.batch_for(case.seq_len)
         gens = generators(case)
-        for mask in common.masks_for(case, args.masks):
+        if args.method == "flashmask3_explicit":
+            gens = {"Full": explicit_full, "Causal": explicit_causal}
+        for mask in [m for m in common.masks_for(case, args.masks) if m in gens]:
             cell = common.Cell(args.method, case.seq_len, mask, case.sample, B)
 
             def body():

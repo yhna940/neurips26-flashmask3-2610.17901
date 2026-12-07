@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlashMask-3, reproduced on one H100</title>
+<meta name="description" content="How FlashMask-3 stores an attention mask as four vectors, skips tiles on Hopper, and what we measured when we re-ran its single-GPU benchmarks.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+
+<header class="hero">
+  <h1>A mask is four numbers per key</h1>
+  <p class="lede">FlashMask-3 never builds the S&nbsp;&times;&nbsp;S attention mask. Each key column keeps the rows it hides as two intervals, and the Hopper kernel reads those intervals to decide which tiles to skip. Point at a column.</p>
+  <div class="mask-demo">
+    <div class="mask-controls" role="group" aria-label="Example mask">
+      <button type="button" data-mask="causal_document" aria-pressed="true">Causal documents</button>
+      <button type="button" data-mask="document" aria-pressed="false">Documents</button>
+      <button type="button" data-mask="sliding_window" aria-pressed="false">Sliding window</button>
+      <button type="button" data-mask="prefix_lm" aria-pressed="false">Prefix LM</button>
+    </div>
+    <div class="mask-stage">
+      <svg id="mask-svg" role="img" aria-label="Interactive attention mask; each key column shows the query rows it hides"></svg>
+      <div class="mask-readout" aria-live="polite">
+        <p id="mask-col">Key column <strong>-</strong></p>
+        <dl id="mask-bounds"></dl>
+        <p id="mask-summary" class="quiet"></p>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section>
+  <h2>Why masks are the slow part</h2>
+  <p>Long-context training packs many documents into one sequence and gives each a mask: causal inside a document, a shared prefix, a sliding window, a question shared by several answers. FlashAttention-3 handles causal, full, sliding-window, and variable-length documents natively. Everything else falls back to a general mechanism: FlexAttention compiles a mask function into a Triton kernel, MagiAttention describes the mask as a list of query and key ranges, and FlashMask encodes it column by column, but the FlashMask kernel was written for Ampere and uses none of Hopper's asynchronous TMA loads or warp-specialized WGMMA pipeline.</p>
+  <p>FlashMask-3 keeps FlashMask's encoding and moves it into FlashAttention-3's Hopper pipeline. The paper claims 45&ndash;141% more throughput than FlashMask, 34&ndash;71% more than FlexAttention, and 2&ndash;44% more than MagiAttention on one H100, over 12 mask types. We re-ran those single-GPU benchmarks.</p>
+</section>
+
+<section>
+  <h2>Reading the mask one key at a time</h2>
+  <p>Column <em>j</em> of the mask belongs to key <em>j</em>. In every mask the paper uses, the rows that cannot see key <em>j</em> form at most one interval below the diagonal and one above it, so four numbers per key suffice: [LTS<sub>j</sub>, LTE<sub>j</sub>) and [UTS<sub>j</sub>, UTE<sub>j</sub>). A causal document mask needs only LTS, the end of key <em>j</em>'s document. The kernel applies the rule directly (<code>apply_flashmask</code> in <code>flash_mask.hpp</code>): a score is masked when its row lies in either interval.</p>
+  <figure class="clip">
+    <video src="media/ColumnMask.mp4" poster="media/ColumnMask.png" muted loop playsinline controls preload="none"></video>
+    <figcaption>A 12-token causal document mask becomes one vector of 12 numbers; the bidirectional version adds UTE.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>Deciding which tiles to load</h2>
+  <p>The kernel works on 128&times;128 tiles. Before the attention kernel runs, a small kernel (<code>scanMaxMinChunkedKernel</code>) stores the minimum and maximum of each bound over every block of keys. With those, one comparison per tile settles its class. If the query rows of the tile start at or after the largest LTS of the key block and end before the smallest LTE, every score is masked and the tile is never loaded. If the rows overlap the interval at all, the tile is computed and then masked. Otherwise it is computed with no mask work at all.</p>
+  <figure class="clip">
+    <video src="media/BlockSkip.mp4" poster="media/BlockSkip.png" muted loop playsinline controls preload="none"></video>
+    <figcaption>Ten causal tiles of a 16-token example: four skipped, three partially masked, three unmasked. Each query tile gets a list of kept tiles, encoded as <em>n</em> (apply the mask) or &minus;<em>n</em>&minus;1 (no mask), the encoding in <code>generate_n_block</code>.</figcaption>
+  </figure>
+  <p>The same min and max feed the throughput numbers below. Every benchmark harness counts FLOPs only for tiles it does not skip, so a sparser mask does less work, and TFLOPs/s measures how well the remaining tiles run.</p>
+</section>
+
+<section>
+  <h2>Three roles in one thread block</h2>
+  <p>FlashAttention-3 splits each thread block into a producer warp group that issues TMA loads and two consumer warp groups that run WGMMA. A single thread issues the loads, so 96 producer threads sit idle. FlashMask-3 gives them the tile classification: warps 1&ndash;3 of warp group 0 run <code>generate_n_block</code> and write the list of kept tiles to shared memory, warp 0 loads K and V only for tiles on the list, and the consumers apply the row mask only to tiles marked partial. The mask work never enters the consumers' matrix-multiply loop.</p>
+  <figure class="clip">
+    <video src="media/WarpPipeline.mp4" poster="media/WarpPipeline.png" muted loop playsinline controls preload="none"></video>
+    <figcaption>The warp roles in <code>flash_fwd_kernel_sm90.h</code>: index generator, TMA loader, and two MMA consumers, connected through shared-memory pipelines.</figcaption>
+  </figure>
+</section>
+
+<section id="results">
+  <h2>What we measured</h2>
+  <p id="results-intro"></p>
+  <div class="verdict" id="verdict"></div>
+
+  <h3>Gain over each baseline</h3>
+  <p class="quiet">Geometric mean over the 12 masks at 8K, 32K, and 128K tokens (MagiAttention without Random Eviction, as in the paper). The bar spans the smallest to the largest per-cell gain; the ring is the paper.</p>
+  <div class="legend" id="gain-legend"></div>
+  <div class="chart" id="gain-chart"></div>
+
+  <h3>Every mask, one length at a time</h3>
+  <div class="filter" role="group" aria-label="Sequence length">
+    <span class="filter-label">Sequence length</span>
+  </div>
+  <div class="legend" id="mask-legend"></div>
+  <div class="chart" id="mask-chart"></div>
+  <details><summary>Show as a table</summary><div id="mask-table"></div></details>
+
+  <h3>Against FlashAttention-3 on the masks it supports</h3>
+  <p class="quiet">FlashMask-3 throughput divided by FA3 throughput, forward plus backward (paper Table 6). Below 1 is the price of the general mask; the ring is the paper.</p>
+  <div class="chart" id="t6-chart"></div>
+  <details><summary>Show as a table</summary><div id="t6-table"></div></details>
+
+  <h3>Against the original FlashMask kernel, forward only</h3>
+  <p class="quiet">FlashMask forward throughput divided by FlashMask-3's (paper Table 7). Lower means a larger FlashMask-3 lead.</p>
+  <div class="chart" id="t7-chart"></div>
+  <details><summary>Show as a table</summary><div id="t7-table"></div></details>
+</section>
+
+<section>
+  <h2>Use the kernel</h2>
+  <p>The FlashMask-3 Hopper kernel we measured is packaged for the Hugging Face <code>kernels</code> library, head dimension 128 and bf16, with forward and backward:</p>
+<pre><code>from pathlib import Path
+from huggingface_hub import snapshot_download
+from kernels import get_local_kernel
+
+fm3 = get_local_kernel(Path(snapshot_download("yhna/flashmask3-kernel")))
+# q, k, v: [batch, seq, heads, 128] bf16; startend_row_indices: int32 [batch, 1, seq, 1|2|4]
+out = fm3.flashmask_attention(q, k, v, startend_row_indices, causal=True)</code></pre>
+</section>
+
+<section>
+  <h2>What this does not cover</h2>
+  <ul>
+    <li>Context parallelism (4 to 32 GPUs) and the 128-GPU end-to-end MoE training run need multi-node H100 clusters; we did not run them.</li>
+    <li>Table 7's third column, an FA3-style Hopper port without the index generator, has no released code.</li>
+    <li>The authors' FlexAttention and MagiAttention harnesses build a few masks differently from the FlashMask harness: both sliding windows differ by one token at the window edge, and MagiAttention's Share Question and Global Sliding Window masks differ more. We measured the harnesses as released; the repository's REPORT lists every difference.</li>
+    <li>Each method ran on its own H100 instance; a bf16 matmul calibration on every instance is recorded with the results.</li>
+  </ul>
+  <p class="quiet">Code, logs, and the verdict rules: <a href="https://github.com/yhna940/neurips26-flashmask3-2610.17901">github.com/yhna940/neurips26-flashmask3-2610.17901</a>. Paper: <a href="https://arxiv.org/abs/2610.17901">arXiv 2610.17901</a>.</p>
+</section>
+
+</main>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

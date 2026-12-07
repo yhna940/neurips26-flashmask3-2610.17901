@@ -188,12 +188,22 @@ def load_ours() -> dict | None:
     if not files:
         return None
     runs = [json.loads(f.read_text()) for f in files]
+    ok = [c for run in runs for c in run["cells"] if c.get("status") == "ok"]
+    # FA3 has no block density of its own: give each FA3 cell the density FlashMask-3's
+    # harness computed for the same (S, mask, sample), as the paper's Table 6 does.
+    fm3_density = {(c["seq_len"], c["mask"], c["sample"]): c["density"] for c in ok if c["method"] == "flashmask3"}
+    for c in ok:
+        if c["method"] == "fa3" and c.get("density") is None:
+            d = fm3_density.get((c["seq_len"], c["mask"], c["sample"]))
+            if d is not None:
+                f = 4.0 * c["batch"] * c["heads"] * c["seq_len"] ** 2 * c["head_dim"] * d
+                c.update(density=d, fwd_tflops=f / c["fwd_ms"] / 1e9,
+                         total_tflops=3.5 * f / (c["fwd_ms"] + c["bwd_ms"]) / 1e9)
     per: dict[tuple[str, str, str], list[dict]] = {}
-    for run in runs:
-        for c in run["cells"]:
-            if c.get("status") != "ok":
-                continue
-            per.setdefault((c["method"], seq_label(c["seq_len"]), c["mask"]), []).append(c)
+    for c in ok:
+        if c.get("total_tflops") is None:
+            continue
+        per.setdefault((c["method"], seq_label(c["seq_len"]), c["mask"]), []).append(c)
     agg = {}
     for key, cs in per.items():
         agg[key] = {
@@ -210,15 +220,28 @@ def load_ours() -> dict | None:
             "agg": agg, "failed": [c for r in runs for c in r["cells"] if c.get("status") != "ok"]}
 
 
-def our_views(ours: dict) -> dict:
+def our_views(ours: dict, explicit: bool = True) -> dict:
+    """Our numbers in the shapes the judges take.
+
+    explicit=True: Tables 6 and 7 use `flashmask3_explicit` for Full and Causal, i.e. the
+    FlashMask-3 kernel run with bounds that mask nothing. Without bounds Paddle sends Full
+    and Causal to FA3, which is what Figure 5 uses (paper, Appendix D.4) but not what
+    Tables 6 and 7 compare. explicit=False keeps the FA3 dispatch (reported alongside).
+    """
     agg = ours["agg"]
     fig = {k: v["total_tflops"] for k, v in agg.items()}
+
+    def fm3(s: str, m: str) -> dict | None:
+        if explicit and m in ("Full", "Causal") and ("flashmask3_explicit", s, m) in agg:
+            return agg[("flashmask3_explicit", s, m)]
+        return agg.get(("flashmask3", s, m))
+
     # FA3 has no mask density of its own: its TFLOPs use FlashMask-3's density for the
     # same cell, so the ratio to FlashMask-3 is a ratio of times.
-    t6 = {(s, m): agg[("fa3", s, m)]["total_ms"] / agg[("flashmask3", s, m)]["total_ms"]
-          for (meth, s, m) in agg if meth == "fa3" and ("flashmask3", s, m) in agg}
-    t7 = {(s, m): agg[("flashmask", s, m)]["fwd_tflops"] / agg[("flashmask3", s, m)]["fwd_tflops"]
-          for (meth, s, m) in agg if meth == "flashmask3" and m in FA3_MASKS and ("flashmask", s, m) in agg}
+    t6 = {(s, m): agg[("fa3", s, m)]["total_ms"] / fm3(s, m)["total_ms"]
+          for (meth, s, m) in agg if meth == "fa3" and fm3(s, m)}
+    t7 = {(s, m): agg[("flashmask", s, m)]["fwd_tflops"] / fm3(s, m)["fwd_tflops"]
+          for (meth, s, m) in agg if meth == "flashmask" and m in FA3_MASKS and fm3(s, m)}
     # Time-based Figure 5 ratios: the same FLOP numerator for both methods.
     time_ratio = {(b, s, m): agg[(b, s, m)]["total_ms"] / agg[("flashmask3", s, m)]["total_ms"]
                   for (b, s, m) in agg if b in BASELINES and ("flashmask3", s, m) in agg}
@@ -305,6 +328,8 @@ def render(paper: dict, ours: dict | None) -> tuple[str, dict[str, str]]:
         return "\n".join(lines), sections
     ov = our_views(ours)
     j = judge_all(ov["fig"], ov["t6"], ov["t7"], paper)
+    od = our_views(ours, explicit=False)
+    jd = judge_all(od["fig"], od["t6"], od["t7"], paper)
 
     lines += ["## Verdict", "", f"**Overall: {j['overall']}** (the weakest of the claims below).", "",
               "| Claim | Paper | Ours | Verdict |", "|---|---|---|---|"]
@@ -321,6 +346,9 @@ def render(paper: dict, ours: dict | None) -> tuple[str, dict[str, str]]:
     lines.append(f"| Table 7: FlashMask / FlashMask-3 forward within 0.10, FlashMask-3 faster | 15/15 | "
                  f"{t7.get('matches', '-')}/{t7['measured']} matched, {t7.get('wins', '-')} wins | {t7['verdict']} |")
     lines.append("| Table 7: FA3-style Hopper port column | published | no released code | not testable |")
+    lines.append(f"| Supplementary: Tables 6 / 7 with Full and Causal sent to FA3 (no bounds) | - | "
+                 f"{jd['table6'].get('matches', '-')}/15 and {jd['table7'].get('matches', '-')}/15 matched | "
+                 f"{jd['table6']['verdict']} / {jd['table7']['verdict']} |")
     lines.append("")
     sections["VERDICT"] = "\n".join(lines[lines.index("## Verdict") + 2:])
 
@@ -349,17 +377,23 @@ def render(paper: dict, ours: dict | None) -> tuple[str, dict[str, str]]:
             lines.append(f"| {BASELINES[b]} | {fmt_pct(res['gain'])} | {fmt_pct(geomean(tr) - 1)} |")
     lines.append("")
 
-    lines += ["## Table 6: ratio to FA3 (fwd+bwd)", "", "| Seq | Mask | Paper | Ours |", "|---|---|---|---|"]
+    lines += ["## Table 6: ratio to FA3 (fwd+bwd)", "", "Full and Causal use the FlashMask-3 kernel with no-op bounds; the last column "
+              "sends them to FA3 as Paddle does without bounds.", "",
+              "| Seq | Mask | Paper | Ours | Ours, FA3 dispatch |", "|---|---|---|---|---|"]
     for s in SEQS:
         for m in FA3_MASKS:
-            o = ov["t6"].get((s, m))
-            lines.append(f"| {s} | {m} | {pv['t6'][(s, m)]:.2f} | {o:.2f} |" if o else f"| {s} | {m} | {pv['t6'][(s, m)]:.2f} | - |")
+            o, d = ov["t6"].get((s, m)), od["t6"].get((s, m))
+            lines.append(f"| {s} | {m} | {pv['t6'][(s, m)]:.2f} | "
+                         + (f"{o:.2f}" if o else "-") + " | " + (f"{d:.2f}" if d and m in ("Full", "Causal") else "") + " |")
     lines.append("")
-    lines += ["## Table 7: FlashMask / FlashMask-3 (forward)", "", "| Seq | Mask | Paper | Ours |", "|---|---|---|---|"]
+    lines += ["## Table 7: FlashMask / FlashMask-3 (forward)", "", "Full and Causal use the FlashMask-3 kernel with no-op bounds; the last column "
+              "sends them to FA3 as Paddle does without bounds.", "",
+              "| Seq | Mask | Paper | Ours | Ours, FA3 dispatch |", "|---|---|---|---|---|"]
     for s in SEQS:
         for m in FA3_MASKS:
-            o = ov["t7"].get((s, m))
-            lines.append(f"| {s} | {m} | {pv['t7'][(s, m)]:.2f} | {o:.2f} |" if o else f"| {s} | {m} | {pv['t7'][(s, m)]:.2f} | - |")
+            o, d = ov["t7"].get((s, m)), od["t7"].get((s, m))
+            lines.append(f"| {s} | {m} | {pv['t7'][(s, m)]:.2f} | "
+                         + (f"{o:.2f}" if o else "-") + " | " + (f"{d:.2f}" if d and m in ("Full", "Causal") else "") + " |")
     lines.append("")
 
     if ours["failed"]:
@@ -367,8 +401,46 @@ def render(paper: dict, ours: dict | None) -> tuple[str, dict[str, str]]:
         for c in ours["failed"]:
             lines.append(f"| {c['method']} | {seq_label(c['seq_len'])} | {c['mask']} | {c.get('sample')} | {c.get('status')} |")
         lines.append("")
+    lines += ["## Decisions made after the first measurement", "",
+              "- Paddle runs Full and Causal without a startend tensor on FA3 (Appendix D.4 says Figure 5 does "
+              "the same). Our first run showed FlashMask-3 = FA3 on these two masks, unlike Table 6. Tables 6 "
+              "and 7 compare the FlashMask-3 kernel itself, so we added `flashmask3_explicit` (bounds that mask "
+              "nothing) for Full and Causal and use it there. The rules and thresholds did not change; the "
+              "verdict with FA3 dispatch is reported in the Verdict table as a supplementary row.",
+              "- `magi_atomic` (not judged): the harness passes `disable_fwd_atomic_reduction=True` for Share "
+              "Question, Global Sliding Window, and Random Eviction, whose q ranges overlap; our 4K check shows "
+              "wrong outputs there, so these three masks are also measured with the atomic reduction on.", ""]
+    lines += check_section()
     lines += ["## Runs", ""] + [f"- `{f}`: {json.dumps(m, sort_keys=True)}" for f, m in zip(ours["files"], ours["runs"])] + [""]
     return "\n".join(lines), sections
+
+
+def check_section() -> list[str]:
+    """Correctness and mask-equivalence checks at S = 4K from logs/h100/check_*.log."""
+    rows = []
+    for log in sorted((ROOT / "logs" / "h100").glob("check_*.log")):
+        for line in log.read_text().splitlines():
+            m = re.match(r"CHECK (\w+)\s+(.+?)\s{2,}(\w.*)$", line)
+            if not m or m.group(2).startswith("worst"):
+                continue
+            kv = dict(re.findall(r"(\w+)=([\d.]+)", m.group(3)))
+            rows.append((m.group(1), m.group(2).strip(), kv))
+    if not rows:
+        return []
+    out = ["## Correctness and mask equivalence (S = 4K, B = 1)", "",
+           "Each kernel's forward output against an fp32 reference built from its own mask, and how "
+           "many of the S x S mask elements the method's harness mask shares with the FlashMask "
+           "harness mask (`logs/h100/check_*.log`).", "",
+           "| Method | Mask | Max abs error (own mask) | Mask agreement with FlashMask | Note |", "|---|---|---|---|---|"]
+    for meth, mask, kv in rows:
+        err = kv.get("err_vs_own_mask", kv.get("max_abs_err", kv.get("err_vs_flashmask_mask", "")))
+        note = []
+        if "err_vs_own_mask_with_atomic_reduction" in kv:
+            note.append(f"{kv['err_vs_own_mask_with_atomic_reduction']} with atomic reduction on")
+        if "err_vs_own_mask_with_per_head_block_mask" in kv:
+            note.append(f"{kv['err_vs_own_mask_with_per_head_block_mask']} with a per-head block mask")
+        out.append(f"| {NAMES.get(meth, meth)} | {mask} | {err} | {kv.get('mask_agreement', '1 (same generator)' if meth in ('flashmask3', 'flashmask', 'fa3') else '')} | {'; '.join(note)} |")
+    return out + [""]
 
 
 def update_readme(sections: dict[str, str]) -> None:

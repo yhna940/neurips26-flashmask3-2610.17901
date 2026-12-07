@@ -96,6 +96,9 @@ magi_image = with_source(
 )
 
 app = modal.App("flashmask3-2610-17901")
+# Every run also streams its output to this volume, so a run started with `modal run
+# --detach` survives a lost local connection; `--stage fetch --tags ...` collects it.
+runs = modal.Volume.from_name("flashmask3-repro-runs", create_if_missing=True)
 
 PROBE = r"""
 import json, subprocess, time, importlib
@@ -131,7 +134,7 @@ print("META " + json.dumps(info), flush=True)
 """
 
 
-def stream(cmd: list[str]) -> dict:
+def stream(cmd: list[str], sink=None) -> dict:
     lines: list[str] = []
     t0 = time.time()
     with subprocess.Popen(cmd, cwd=f"{REMOTE}/scripts", stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -141,14 +144,36 @@ def stream(cmd: list[str]) -> dict:
             sys.stdout.write(line)
             sys.stdout.flush()
             lines.append(line)
+            if sink:
+                sink(line)
     return {"returncode": proc.returncode, "output": "".join(lines), "wall_s": round(time.time() - t0, 1)}
 
 
-def job(argv: list[str], files: dict[str, bytes] | None = None) -> dict:
+class VolumeLog:
+    """Append lines to /runs/<tag>.log and commit the volume at most every 30 s."""
+
+    def __init__(self, tag: str | None):
+        self.f = open(f"/runs/{tag}.log", "w", encoding="utf-8") if tag else None
+        self.last = time.time()
+
+    def __call__(self, line: str, force: bool = False) -> None:
+        if not self.f:
+            return
+        self.f.write(line)
+        if force or time.time() - self.last > 30:
+            self.f.flush()
+            runs.commit()
+            self.last = time.time()
+
+
+def job(argv: list[str], files: dict[str, bytes] | None = None, tag: str | None = None) -> dict:
     for name, data in (files or {}).items():
         Path(name).write_bytes(data)
-    probe = stream(["python", "-c", PROBE])
-    run = stream(["python", *argv])
+    sink = VolumeLog(tag)
+    sink("ARGV " + json.dumps(argv) + "\n")
+    probe = stream(["python", "-c", PROBE], sink)
+    run = stream(["python", *argv], sink)
+    sink(f"RETURNCODE {run['returncode']} WALL {run['wall_s']}\n", force=True)
     out = {"returncode": run["returncode"], "output": probe["output"] + run["output"], "wall_s": run["wall_s"]}
     for name in ("/tmp/masks.npz",):
         if Path(name).exists() and not files:
@@ -156,30 +181,36 @@ def job(argv: list[str], files: dict[str, bytes] | None = None) -> dict:
     return out
 
 
-GPU_KW = dict(gpu="H100", retries=0, timeout=90 * 60)
+GPU_KW = dict(gpu="H100", retries=0, timeout=90 * 60, volumes={"/runs": runs})
 
 
 @app.function(image=paddle_image, **GPU_KW)
-def paddle_job(argv: list[str], files: dict[str, bytes] | None = None) -> dict:
-    return job(argv, files)
+def paddle_job(argv: list[str], files: dict[str, bytes] | None = None, tag: str | None = None) -> dict:
+    return job(argv, files, tag)
 
 
 @app.function(image=torch_image, **GPU_KW)
-def torch_job(argv: list[str], files: dict[str, bytes] | None = None) -> dict:
-    return job(argv, files)
+def torch_job(argv: list[str], files: dict[str, bytes] | None = None, tag: str | None = None) -> dict:
+    return job(argv, files, tag)
 
 
 @app.function(image=magi_image, **GPU_KW)
-def magi_job(argv: list[str], files: dict[str, bytes] | None = None) -> dict:
-    return job(argv, files)
+def magi_job(argv: list[str], files: dict[str, bytes] | None = None, tag: str | None = None) -> dict:
+    return job(argv, files, tag)
 
 
 METHODS = {
     "flashmask3": (paddle_job, ["fm_bench.py", "bench", "--method", "flashmask3"]),
     "flashmask": (paddle_job, ["fm_bench.py", "bench", "--method", "flashmask"]),
+    # FlashMask-3 kernel on Full and Causal with explicit no-op bounds (Tables 6 and 7).
+    "flashmask3_explicit": (paddle_job, ["fm_bench.py", "bench", "--method", "flashmask3_explicit"]),
     "flex": (torch_job, ["torch_bench.py", "bench", "--method", "flex"]),
     "fa3": (torch_job, ["torch_bench.py", "bench", "--method", "fa3"]),
     "magi": (magi_job, ["magi_bench.py", "bench"]),
+    # Supplementary, not judged: the three masks where the harness disables the forward
+    # atomic reduction although their q ranges overlap, measured with it on.
+    "magi_atomic": (magi_job, ["magi_bench.py", "bench", "--atomic-reduction", "--masks",
+                               "Share Question Mask", "Global Sliding Window", "Random Eviction Mask"]),
 }
 
 
@@ -206,7 +237,7 @@ def save_result(method: str, argv: list[str], payload: dict) -> Path:
 @app.local_entrypoint()
 def main(stage: str = "smoke", methods: str = "flashmask3,flashmask,flex,fa3,magi", seqs: str = "8K,32K,128K",
          samples: int = 0, extra: str = "", timeout_min: int = 90,
-         checks: str = "flashmask,torch,magi") -> None:
+         checks: str = "flashmask,torch,magi", tags: str = "") -> None:
     method_list = [m for m in methods.split(",") if m]
     seq_list = seqs.split(",")
     if stage == "check":
@@ -227,6 +258,23 @@ def main(stage: str = "smoke", methods: str = "flashmask3,flashmask,flex,fa3,mag
                 print(f"{name}: failed: {e}")
                 save_log(name, f"FAILED: {e}\n")
         return
+    if stage == "fetch":
+        # Collect runs that outlived the local client: --tags bench_flex_20261208T0300,...
+        for tag in tags.split(","):
+            text = b"".join(runs.read_file(f"{tag}.log")).decode("utf-8")
+            lines = text.splitlines()
+            argv = json.loads(lines[0][5:])
+            end = [l for l in lines if l.startswith("RETURNCODE ")]
+            if not end:
+                print(f"{tag}: still running ({sum(l.startswith('CELL ') for l in lines)} cells so far)")
+                continue
+            rc, wall = int(end[-1].split()[1]), float(end[-1].split()[3])
+            method = tag.split("_", 1)[1].rsplit("_", 1)[0]
+            payload = {"returncode": rc, "wall_s": wall, "output": "\n".join(lines[1:-1]) + "\n"}
+            print(f"{tag}: returncode {rc} -> {save_log(tag.rsplit('_', 1)[0], payload['output'])}")
+            print(f"  -> {save_result(method, argv, payload)}")
+        return
+    stamp = time.strftime("%Y%m%dT%H%M%S", time.gmtime())
     calls = {}
     for m in method_list:
         fn, argv = METHODS[m]
@@ -236,7 +284,9 @@ def main(stage: str = "smoke", methods: str = "flashmask3,flashmask,flex,fa3,mag
         elif samples:
             argv += ["--samples", str(samples)]
         argv += extra.split() if extra else []
-        calls[m] = (argv, fn.with_options(timeout=timeout_min * 60).spawn(argv))
+        tag = f"{stage}_{m}_{stamp}"
+        print(f"{m}: volume log tag {tag}")
+        calls[m] = (argv, fn.with_options(timeout=timeout_min * 60).spawn(argv, None, tag))
     for m, (argv, call) in calls.items():
         try:
             res = call.get()
