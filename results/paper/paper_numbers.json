@@ -1,0 +1,1715 @@
+{
+ "source": {
+  "arxiv": "2610.17901v1",
+  "url": "https://arxiv.org/pdf/2610.17901v1",
+  "sha256": "676b539f875bff184e2f66b30e5fa34f0d203b5c047c470d081ba2765158591e",
+  "parser": "scripts/paper_numbers.py (poppler pdftotext)"
+ },
+ "protocol": {
+  "gpu": "NVIDIA H100 80GB SXM5",
+  "cuda": "12.4",
+  "cutlass": "afa177",
+  "flexattention_torch": "2.8.0",
+  "magiattention_commit": "d97b72",
+  "head_dim": 128,
+  "heads": 32,
+  "batch": "max(floor(128K / S), 1)",
+  "dtype": "bfloat16",
+  "timing": "10 warm-up iterations, mean of 50 timed iterations, CUDA events",
+  "flops": "density * 4 * eta * B * H * S^2 * D, eta_fwd=1, eta_bwd=2.5"
+ },
+ "table4": [
+  {
+   "baseline": "flex",
+   "scope": "All",
+   "min_pct": 33.6,
+   "max_pct": 70.5,
+   "mean_pct": 55.3
+  },
+  {
+   "baseline": "flex",
+   "scope": "8K",
+   "min_pct": 33.6,
+   "max_pct": 62.9,
+   "mean_pct": 50.6
+  },
+  {
+   "baseline": "flex",
+   "scope": "128K",
+   "min_pct": 51.9,
+   "max_pct": 70.0,
+   "mean_pct": 58.9
+  },
+  {
+   "baseline": "magi",
+   "scope": "All",
+   "min_pct": 2.0,
+   "max_pct": 44.1,
+   "mean_pct": 15.0
+  },
+  {
+   "baseline": "magi",
+   "scope": "8K",
+   "min_pct": 12.0,
+   "max_pct": 44.1,
+   "mean_pct": 25.0
+  },
+  {
+   "baseline": "magi",
+   "scope": "128K",
+   "min_pct": 2.0,
+   "max_pct": 8.9,
+   "mean_pct": 5.9
+  },
+  {
+   "baseline": "flashmask",
+   "scope": "All",
+   "min_pct": 44.9,
+   "max_pct": 140.5,
+   "mean_pct": 82.6
+  },
+  {
+   "baseline": "flashmask",
+   "scope": "8K",
+   "min_pct": 44.9,
+   "max_pct": 84.8,
+   "mean_pct": 66.2
+  },
+  {
+   "baseline": "flashmask",
+   "scope": "128K",
+   "min_pct": 74.4,
+   "max_pct": 140.5,
+   "mean_pct": 97.3
+  }
+ ],
+ "table6": [
+  {
+   "seq": "8K",
+   "mask": "Full",
+   "fa3": {
+    "mean": 604.43,
+    "std": 1.27
+   },
+   "flashmask3": {
+    "mean": 569.84,
+    "std": 1.88,
+    "ratio_printed": 0.94
+   },
+   "flex": {
+    "mean": 394.15,
+    "std": 1.34,
+    "ratio_printed": 0.65
+   },
+   "magi": {
+    "mean": 513.66,
+    "std": 8.95,
+    "ratio_printed": 0.85
+   }
+  },
+  {
+   "seq": "8K",
+   "mask": "Causal",
+   "fa3": {
+    "mean": 579.73,
+    "std": 0.35
+   },
+   "flashmask3": {
+    "mean": 520.85,
+    "std": 0.54,
+    "ratio_printed": 0.9
+   },
+   "flex": {
+    "mean": 341.68,
+    "std": 1.45,
+    "ratio_printed": 0.59
+   },
+   "magi": {
+    "mean": 482.17,
+    "std": 1.71,
+    "ratio_printed": 0.83
+   }
+  },
+  {
+   "seq": "8K",
+   "mask": "Sliding Window",
+   "fa3": {
+    "mean": 407.23,
+    "std": 1.54
+   },
+   "flashmask3": {
+    "mean": 290.3,
+    "std": 1.04,
+    "ratio_printed": 0.71
+   },
+   "flex": {
+    "mean": 218.93,
+    "std": 1.73,
+    "ratio_printed": 0.54
+   },
+   "magi": {
+    "mean": 166.22,
+    "std": 0.15,
+    "ratio_printed": 0.41
+   }
+  },
+  {
+   "seq": "8K",
+   "mask": "Causal Document Mask",
+   "fa3": {
+    "mean": 478.96,
+    "std": 27.2
+   },
+   "flashmask3": {
+    "mean": 377.86,
+    "std": 35.26,
+    "ratio_printed": 0.79
+   },
+   "flex": {
+    "mean": 264.06,
+    "std": 18.37,
+    "ratio_printed": 0.55
+   },
+   "magi": {
+    "mean": 247.92,
+    "std": 47.43,
+    "ratio_printed": 0.52
+   }
+  },
+  {
+   "seq": "8K",
+   "mask": "Document Mask",
+   "fa3": {
+    "mean": 546.29,
+    "std": 17.93
+   },
+   "flashmask3": {
+    "mean": 460.49,
+    "std": 31.77,
+    "ratio_printed": 0.84
+   },
+   "flex": {
+    "mean": 299.46,
+    "std": 26.68,
+    "ratio_printed": 0.55
+   },
+   "magi": {
+    "mean": 352.82,
+    "std": 48.32,
+    "ratio_printed": 0.65
+   }
+  },
+  {
+   "seq": "32K",
+   "mask": "Full",
+   "fa3": {
+    "mean": 616.65,
+    "std": 0.65
+   },
+   "flashmask3": {
+    "mean": 603.63,
+    "std": 1.48,
+    "ratio_printed": 0.98
+   },
+   "flex": {
+    "mean": 408.22,
+    "std": 0.02,
+    "ratio_printed": 0.66
+   },
+   "magi": {
+    "mean": 593.4,
+    "std": 1.3,
+    "ratio_printed": 0.96
+   }
+  },
+  {
+   "seq": "32K",
+   "mask": "Causal",
+   "fa3": {
+    "mean": 611.66,
+    "std": 0.59
+   },
+   "flashmask3": {
+    "mean": 587.87,
+    "std": 0.88,
+    "ratio_printed": 0.96
+   },
+   "flex": {
+    "mean": 371.48,
+    "std": 0.47,
+    "ratio_printed": 0.61
+   },
+   "magi": {
+    "mean": 563.3,
+    "std": 3.2,
+    "ratio_printed": 0.92
+   }
+  },
+  {
+   "seq": "32K",
+   "mask": "Sliding Window",
+   "fa3": {
+    "mean": 534.47,
+    "std": 1.71
+   },
+   "flashmask3": {
+    "mean": 465.0,
+    "std": 0.68,
+    "ratio_printed": 0.87
+   },
+   "flex": {
+    "mean": 309.52,
+    "std": 2.77,
+    "ratio_printed": 0.58
+   },
+   "magi": {
+    "mean": 378.13,
+    "std": 0.81,
+    "ratio_printed": 0.71
+   }
+  },
+  {
+   "seq": "32K",
+   "mask": "Causal Document Mask",
+   "fa3": {
+    "mean": 532.68,
+    "std": 6.32
+   },
+   "flashmask3": {
+    "mean": 435.54,
+    "std": 15.28,
+    "ratio_printed": 0.82
+   },
+   "flex": {
+    "mean": 294.92,
+    "std": 8.42,
+    "ratio_printed": 0.55
+   },
+   "magi": {
+    "mean": 328.81,
+    "std": 21.48,
+    "ratio_printed": 0.62
+   }
+  },
+  {
+   "seq": "32K",
+   "mask": "Document Mask",
+   "fa3": {
+    "mean": 592.03,
+    "std": 5.04
+   },
+   "flashmask3": {
+    "mean": 503.66,
+    "std": 6.68,
+    "ratio_printed": 0.85
+   },
+   "flex": {
+    "mean": 312.1,
+    "std": 19.68,
+    "ratio_printed": 0.53
+   },
+   "magi": {
+    "mean": 431.37,
+    "std": 17.05,
+    "ratio_printed": 0.73
+   }
+  },
+  {
+   "seq": "128K",
+   "mask": "Full",
+   "fa3": {
+    "mean": 603.12,
+    "std": 1.14
+   },
+   "flashmask3": {
+    "mean": 602.06,
+    "std": 0.92,
+    "ratio_printed": 1.0
+   },
+   "flex": {
+    "mean": 415.16,
+    "std": 0.4,
+    "ratio_printed": 0.69
+   },
+   "magi": {
+    "mean": 595.04,
+    "std": 2.0,
+    "ratio_printed": 0.99
+   }
+  },
+  {
+   "seq": "128K",
+   "mask": "Causal",
+   "fa3": {
+    "mean": 618.52,
+    "std": 0.48
+   },
+   "flashmask3": {
+    "mean": 587.92,
+    "std": 1.33,
+    "ratio_printed": 0.95
+   },
+   "flex": {
+    "mean": 377.21,
+    "std": 0.01,
+    "ratio_printed": 0.61
+   },
+   "magi": {
+    "mean": 580.09,
+    "std": 0.34,
+    "ratio_printed": 0.94
+   }
+  },
+  {
+   "seq": "128K",
+   "mask": "Sliding Window",
+   "fa3": {
+    "mean": 592.51,
+    "std": 0.46
+   },
+   "flashmask3": {
+    "mean": 561.46,
+    "std": 1.4,
+    "ratio_printed": 0.95
+   },
+   "flex": {
+    "mean": 358.07,
+    "std": 0.4,
+    "ratio_printed": 0.6
+   },
+   "magi": {
+    "mean": 514.87,
+    "std": 2.36,
+    "ratio_printed": 0.87
+   }
+  },
+  {
+   "seq": "128K",
+   "mask": "Causal Document Mask",
+   "fa3": {
+    "mean": 591.87,
+    "std": 3.64
+   },
+   "flashmask3": {
+    "mean": 542.68,
+    "std": 6.73,
+    "ratio_printed": 0.92
+   },
+   "flex": {
+    "mean": 352.92,
+    "std": 3.7,
+    "ratio_printed": 0.6
+   },
+   "magi": {
+    "mean": 498.6,
+    "std": 8.79,
+    "ratio_printed": 0.84
+   }
+  },
+  {
+   "seq": "128K",
+   "mask": "Document Mask",
+   "fa3": {
+    "mean": 615.62,
+    "std": 1.85
+   },
+   "flashmask3": {
+    "mean": 575.86,
+    "std": 4.11,
+    "ratio_printed": 0.94
+   },
+   "flex": {
+    "mean": 367.07,
+    "std": 7.9,
+    "ratio_printed": 0.6
+   },
+   "magi": {
+    "mean": 546.12,
+    "std": 3.83,
+    "ratio_printed": 0.89
+   }
+  }
+ ],
+ "table7": [
+  {
+   "seq": "8K",
+   "mask": "Full",
+   "flashmask3": {
+    "mean": 596.53,
+    "std": 2.26
+   },
+   "flashmask": {
+    "mean": 384.88,
+    "std": 1.84,
+    "ratio_printed": 0.65
+   },
+   "hopper_port": {
+    "mean": 214.01,
+    "std": 0.23,
+    "ratio_printed": 0.36
+   }
+  },
+  {
+   "seq": "8K",
+   "mask": "Causal",
+   "flashmask3": {
+    "mean": 553.31,
+    "std": 1.13
+   },
+   "flashmask": {
+    "mean": 373.46,
+    "std": 1.37,
+    "ratio_printed": 0.67
+   },
+   "hopper_port": {
+    "mean": 241.86,
+    "std": 0.13,
+    "ratio_printed": 0.44
+   }
+  },
+  {
+   "seq": "8K",
+   "mask": "Sliding Window",
+   "flashmask3": {
+    "mean": 432.15,
+    "std": 6.6
+   },
+   "flashmask": {
+    "mean": 256.63,
+    "std": 0.07,
+    "ratio_printed": 0.59
+   },
+   "hopper_port": {
+    "mean": 35.77,
+    "std": 0.07,
+    "ratio_printed": 0.08
+   }
+  },
+  {
+   "seq": "8K",
+   "mask": "Causal Document Mask",
+   "flashmask3": {
+    "mean": 483.97,
+    "std": 29.4
+   },
+   "flashmask": {
+    "mean": 302.03,
+    "std": 15.27,
+    "ratio_printed": 0.62
+   },
+   "hopper_port": {
+    "mean": 64.77,
+    "std": 15.83,
+    "ratio_printed": 0.13
+   }
+  },
+  {
+   "seq": "8K",
+   "mask": "Document Mask",
+   "flashmask3": {
+    "mean": 532.26,
+    "std": 24.9
+   },
+   "flashmask": {
+    "mean": 287.89,
+    "std": 34.54,
+    "ratio_printed": 0.54
+   },
+   "hopper_port": {
+    "mean": 55.03,
+    "std": 14.14,
+    "ratio_printed": 0.1
+   }
+  },
+  {
+   "seq": "32K",
+   "mask": "Full",
+   "flashmask3": {
+    "mean": 614.19,
+    "std": 1.15
+   },
+   "flashmask": {
+    "mean": 388.92,
+    "std": 1.84,
+    "ratio_printed": 0.63
+   },
+   "hopper_port": {
+    "mean": 214.22,
+    "std": 0.08,
+    "ratio_printed": 0.35
+   }
+  },
+  {
+   "seq": "32K",
+   "mask": "Causal",
+   "flashmask3": {
+    "mean": 593.97,
+    "std": 0.87
+   },
+   "flashmask": {
+    "mean": 379.46,
+    "std": 1.65,
+    "ratio_printed": 0.64
+   },
+   "hopper_port": {
+    "mean": 244.95,
+    "std": 0.14,
+    "ratio_printed": 0.41
+   }
+  },
+  {
+   "seq": "32K",
+   "mask": "Sliding Window",
+   "flashmask3": {
+    "mean": 553.66,
+    "std": 2.78
+   },
+   "flashmask": {
+    "mean": 274.6,
+    "std": 0.54,
+    "ratio_printed": 0.5
+   },
+   "hopper_port": {
+    "mean": 31.2,
+    "std": 0.08,
+    "ratio_printed": 0.06
+   }
+  },
+  {
+   "seq": "32K",
+   "mask": "Causal Document Mask",
+   "flashmask3": {
+    "mean": 515.48,
+    "std": 10.22
+   },
+   "flashmask": {
+    "mean": 256.39,
+    "std": 9.5,
+    "ratio_printed": 0.5
+   },
+   "hopper_port": {
+    "mean": 25.29,
+    "std": 2.81,
+    "ratio_printed": 0.05
+   }
+  },
+  {
+   "seq": "32K",
+   "mask": "Document Mask",
+   "flashmask3": {
+    "mean": 544.56,
+    "std": 5.93
+   },
+   "flashmask": {
+    "mean": 191.12,
+    "std": 36.15,
+    "ratio_printed": 0.35
+   },
+   "hopper_port": {
+    "mean": 21.42,
+    "std": 2.48,
+    "ratio_printed": 0.04
+   }
+  },
+  {
+   "seq": "128K",
+   "mask": "Full",
+   "flashmask3": {
+    "mean": 613.49,
+    "std": 2.15
+   },
+   "flashmask": {
+    "mean": 390.66,
+    "std": 0.19,
+    "ratio_printed": 0.64
+   },
+   "hopper_port": {
+    "mean": 211.51,
+    "std": 0.53,
+    "ratio_printed": 0.34
+   }
+  },
+  {
+   "seq": "128K",
+   "mask": "Causal",
+   "flashmask3": {
+    "mean": 544.83,
+    "std": 0.55
+   },
+   "flashmask": {
+    "mean": 359.79,
+    "std": 0.52,
+    "ratio_printed": 0.66
+   },
+   "hopper_port": {
+    "mean": 245.99,
+    "std": 0.02,
+    "ratio_printed": 0.45
+   }
+  },
+  {
+   "seq": "128K",
+   "mask": "Sliding Window",
+   "flashmask3": {
+    "mean": 573.63,
+    "std": 0.94
+   },
+   "flashmask": {
+    "mean": 274.44,
+    "std": 0.67,
+    "ratio_printed": 0.48
+   },
+   "hopper_port": {
+    "mean": 29.96,
+    "std": 0.01,
+    "ratio_printed": 0.05
+   }
+  },
+  {
+   "seq": "128K",
+   "mask": "Causal Document Mask",
+   "flashmask3": {
+    "mean": 554.5,
+    "std": 9.57
+   },
+   "flashmask": {
+    "mean": 252.96,
+    "std": 9.03,
+    "ratio_printed": 0.46
+   },
+   "hopper_port": {
+    "mean": 22.15,
+    "std": 2.44,
+    "ratio_printed": 0.04
+   }
+  },
+  {
+   "seq": "128K",
+   "mask": "Document Mask",
+   "flashmask3": {
+    "mean": 577.55,
+    "std": 3.33
+   },
+   "flashmask": {
+    "mean": 217.27,
+    "std": 40.17,
+    "ratio_printed": 0.38
+   },
+   "hopper_port": {
+    "mean": 18.97,
+    "std": 2.08,
+    "ratio_printed": 0.03
+   }
+  }
+ ],
+ "fig9": [
+  {
+   "seq": "8K",
+   "mask": "Full",
+   "method": "flashmask",
+   "tflops": 346.0,
+   "std": 0.6
+  },
+  {
+   "seq": "8K",
+   "mask": "Full",
+   "method": "flex",
+   "tflops": 394.0,
+   "std": 1.3
+  },
+  {
+   "seq": "8K",
+   "mask": "Full",
+   "method": "magi",
+   "tflops": 514.0,
+   "std": 9.1
+  },
+  {
+   "seq": "8K",
+   "mask": "Full",
+   "method": "flashmask3",
+   "tflops": 602.0,
+   "std": 1.3
+  },
+  {
+   "seq": "8K",
+   "mask": "Causal",
+   "method": "flashmask",
+   "tflops": 329.0,
+   "std": 0.7
+  },
+  {
+   "seq": "8K",
+   "mask": "Causal",
+   "method": "flex",
+   "tflops": 342.0,
+   "std": 1.5
+  },
+  {
+   "seq": "8K",
+   "mask": "Causal",
+   "method": "magi",
+   "tflops": 490.0,
+   "std": 1.7
+  },
+  {
+   "seq": "8K",
+   "mask": "Causal",
+   "method": "flashmask3",
+   "tflops": 548.0,
+   "std": 1.2
+  },
+  {
+   "seq": "8K",
+   "mask": "Sliding Window",
+   "method": "flashmask",
+   "tflops": 202.0,
+   "std": 0.4
+  },
+  {
+   "seq": "8K",
+   "mask": "Sliding Window",
+   "method": "flex",
+   "tflops": 219.0,
+   "std": 1.8
+  },
+  {
+   "seq": "8K",
+   "mask": "Sliding Window",
+   "method": "magi",
+   "tflops": 208.0,
+   "std": 0.2
+  },
+  {
+   "seq": "8K",
+   "mask": "Sliding Window",
+   "method": "flashmask3",
+   "tflops": 292.0,
+   "std": 1.1
+  },
+  {
+   "seq": "8K",
+   "mask": "Causal Document Mask",
+   "method": "flashmask",
+   "tflops": 246.0,
+   "std": 45.5
+  },
+  {
+   "seq": "8K",
+   "mask": "Causal Document Mask",
+   "method": "flex",
+   "tflops": 264.0,
+   "std": 46.1
+  },
+  {
+   "seq": "8K",
+   "mask": "Causal Document Mask",
+   "method": "magi",
+   "tflops": 289.0,
+   "std": 27.9
+  },
+  {
+   "seq": "8K",
+   "mask": "Causal Document Mask",
+   "method": "flashmask3",
+   "tflops": 383.0,
+   "std": 56.9
+  },
+  {
+   "seq": "8K",
+   "mask": "Document Mask",
+   "method": "flashmask",
+   "tflops": 260.0,
+   "std": 87.6
+  },
+  {
+   "seq": "8K",
+   "mask": "Document Mask",
+   "method": "flex",
+   "tflops": 300.0,
+   "std": 100.3
+  },
+  {
+   "seq": "8K",
+   "mask": "Document Mask",
+   "method": "magi",
+   "tflops": 382.0,
+   "std": 58.3
+  },
+  {
+   "seq": "8K",
+   "mask": "Document Mask",
+   "method": "flashmask3",
+   "tflops": 458.0,
+   "std": 139.7
+  },
+  {
+   "seq": "8K",
+   "mask": "Share Question Mask",
+   "method": "flashmask",
+   "tflops": 213.0,
+   "std": 20.4
+  },
+  {
+   "seq": "8K",
+   "mask": "Share Question Mask",
+   "method": "flex",
+   "tflops": 225.0,
+   "std": 28.2
+  },
+  {
+   "seq": "8K",
+   "mask": "Share Question Mask",
+   "method": "magi",
+   "tflops": 219.0,
+   "std": 13.1
+  },
+  {
+   "seq": "8K",
+   "mask": "Share Question Mask",
+   "method": "flashmask3",
+   "tflops": 316.0,
+   "std": 32.7
+  },
+  {
+   "seq": "8K",
+   "mask": "Global Sliding Window",
+   "method": "flashmask",
+   "tflops": 225.0,
+   "std": 0.5
+  },
+  {
+   "seq": "8K",
+   "mask": "Global Sliding Window",
+   "method": "flex",
+   "tflops": 255.0,
+   "std": 1.3
+  },
+  {
+   "seq": "8K",
+   "mask": "Global Sliding Window",
+   "method": "magi",
+   "tflops": 297.0,
+   "std": 0.4
+  },
+  {
+   "seq": "8K",
+   "mask": "Global Sliding Window",
+   "method": "flashmask3",
+   "tflops": 383.0,
+   "std": 1.5
+  },
+  {
+   "seq": "8K",
+   "mask": "Causal Blockwise Mask",
+   "method": "flashmask",
+   "tflops": 284.0,
+   "std": 42.0
+  },
+  {
+   "seq": "8K",
+   "mask": "Causal Blockwise Mask",
+   "method": "flex",
+   "tflops": 317.0,
+   "std": 46.0
+  },
+  {
+   "seq": "8K",
+   "mask": "Causal Blockwise Mask",
+   "method": "magi",
+   "tflops": 410.0,
+   "std": 43.2
+  },
+  {
+   "seq": "8K",
+   "mask": "Causal Blockwise Mask",
+   "method": "flashmask3",
+   "tflops": 490.0,
+   "std": 71.5
+  },
+  {
+   "seq": "8K",
+   "mask": "Prefix LM Document Mask",
+   "method": "flashmask",
+   "tflops": 228.0,
+   "std": 38.5
+  },
+  {
+   "seq": "8K",
+   "mask": "Prefix LM Document Mask",
+   "method": "flex",
+   "tflops": 265.0,
+   "std": 45.1
+  },
+  {
+   "seq": "8K",
+   "mask": "Prefix LM Document Mask",
+   "method": "magi",
+   "tflops": 281.0,
+   "std": 25.6
+  },
+  {
+   "seq": "8K",
+   "mask": "Prefix LM Document Mask",
+   "method": "flashmask3",
+   "tflops": 385.0,
+   "std": 57.0
+  },
+  {
+   "seq": "8K",
+   "mask": "Prefix LM Causal Mask",
+   "method": "flashmask",
+   "tflops": 298.0,
+   "std": 0.3
+  },
+  {
+   "seq": "8K",
+   "mask": "Prefix LM Causal Mask",
+   "method": "flex",
+   "tflops": 347.0,
+   "std": 1.3
+  },
+  {
+   "seq": "8K",
+   "mask": "Prefix LM Causal Mask",
+   "method": "magi",
+   "tflops": 491.0,
+   "std": 5.9
+  },
+  {
+   "seq": "8K",
+   "mask": "Prefix LM Causal Mask",
+   "method": "flashmask3",
+   "tflops": 551.0,
+   "std": 1.1
+  },
+  {
+   "seq": "8K",
+   "mask": "QK-sparse Mask",
+   "method": "flashmask",
+   "tflops": 299.0,
+   "std": 10.1
+  },
+  {
+   "seq": "8K",
+   "mask": "QK-sparse Mask",
+   "method": "flex",
+   "tflops": 340.0,
+   "std": 12.2
+  },
+  {
+   "seq": "8K",
+   "mask": "QK-sparse Mask",
+   "method": "magi",
+   "tflops": 448.0,
+   "std": 23.6
+  },
+  {
+   "seq": "8K",
+   "mask": "QK-sparse Mask",
+   "method": "flashmask3",
+   "tflops": 522.0,
+   "std": 15.3
+  },
+  {
+   "seq": "8K",
+   "mask": "Random Eviction Mask",
+   "method": "flashmask",
+   "tflops": 293.0,
+   "std": 0.1
+  },
+  {
+   "seq": "8K",
+   "mask": "Random Eviction Mask",
+   "method": "flex",
+   "tflops": 292.0,
+   "std": 1.4
+  },
+  {
+   "seq": "8K",
+   "mask": "Random Eviction Mask",
+   "method": "magi",
+   "tflops": 8.0,
+   "std": 0.1
+  },
+  {
+   "seq": "8K",
+   "mask": "Random Eviction Mask",
+   "method": "flashmask3",
+   "tflops": 476.0,
+   "std": 0.5
+  },
+  {
+   "seq": "32K",
+   "mask": "Full",
+   "method": "flashmask",
+   "tflops": 357.0,
+   "std": 1.2
+  },
+  {
+   "seq": "32K",
+   "mask": "Full",
+   "method": "flex",
+   "tflops": 408.0,
+   "std": 0.0
+  },
+  {
+   "seq": "32K",
+   "mask": "Full",
+   "method": "magi",
+   "tflops": 593.0,
+   "std": 1.3
+  },
+  {
+   "seq": "32K",
+   "mask": "Full",
+   "method": "flashmask3",
+   "tflops": 639.0,
+   "std": 0.6
+  },
+  {
+   "seq": "32K",
+   "mask": "Causal",
+   "method": "flashmask",
+   "tflops": 351.0,
+   "std": 1.1
+  },
+  {
+   "seq": "32K",
+   "mask": "Causal",
+   "method": "flex",
+   "tflops": 371.0,
+   "std": 0.5
+  },
+  {
+   "seq": "32K",
+   "mask": "Causal",
+   "method": "magi",
+   "tflops": 565.0,
+   "std": 3.2
+  },
+  {
+   "seq": "32K",
+   "mask": "Causal",
+   "method": "flashmask3",
+   "tflops": 611.0,
+   "std": 0.4
+  },
+  {
+   "seq": "32K",
+   "mask": "Sliding Window",
+   "method": "flashmask",
+   "tflops": 262.0,
+   "std": 1.0
+  },
+  {
+   "seq": "32K",
+   "mask": "Sliding Window",
+   "method": "flex",
+   "tflops": 310.0,
+   "std": 2.8
+  },
+  {
+   "seq": "32K",
+   "mask": "Sliding Window",
+   "method": "magi",
+   "tflops": 402.0,
+   "std": 0.9
+  },
+  {
+   "seq": "32K",
+   "mask": "Sliding Window",
+   "method": "flashmask3",
+   "tflops": 469.0,
+   "std": 0.8
+  },
+  {
+   "seq": "32K",
+   "mask": "Causal Document Mask",
+   "method": "flashmask",
+   "tflops": 254.0,
+   "std": 23.2
+  },
+  {
+   "seq": "32K",
+   "mask": "Causal Document Mask",
+   "method": "flex",
+   "tflops": 295.0,
+   "std": 24.6
+  },
+  {
+   "seq": "32K",
+   "mask": "Causal Document Mask",
+   "method": "magi",
+   "tflops": 368.0,
+   "std": 23.5
+  },
+  {
+   "seq": "32K",
+   "mask": "Causal Document Mask",
+   "method": "flashmask3",
+   "tflops": 442.0,
+   "std": 35.6
+  },
+  {
+   "seq": "32K",
+   "mask": "Document Mask",
+   "method": "flashmask",
+   "tflops": 238.0,
+   "std": 61.2
+  },
+  {
+   "seq": "32K",
+   "mask": "Document Mask",
+   "method": "flex",
+   "tflops": 314.0,
+   "std": 93.4
+  },
+  {
+   "seq": "32K",
+   "mask": "Document Mask",
+   "method": "magi",
+   "tflops": 373.0,
+   "std": 33.7
+  },
+  {
+   "seq": "32K",
+   "mask": "Document Mask",
+   "method": "flashmask3",
+   "tflops": 484.0,
+   "std": 133.6
+  },
+  {
+   "seq": "32K",
+   "mask": "Share Question Mask",
+   "method": "flashmask",
+   "tflops": 212.0,
+   "std": 17.5
+  },
+  {
+   "seq": "32K",
+   "mask": "Share Question Mask",
+   "method": "flex",
+   "tflops": 253.0,
+   "std": 18.4
+  },
+  {
+   "seq": "32K",
+   "mask": "Share Question Mask",
+   "method": "magi",
+   "tflops": 284.0,
+   "std": 12.0
+  },
+  {
+   "seq": "32K",
+   "mask": "Share Question Mask",
+   "method": "flashmask3",
+   "tflops": 370.0,
+   "std": 23.2
+  },
+  {
+   "seq": "32K",
+   "mask": "Global Sliding Window",
+   "method": "flashmask",
+   "tflops": 252.0,
+   "std": 0.2
+  },
+  {
+   "seq": "32K",
+   "mask": "Global Sliding Window",
+   "method": "flex",
+   "tflops": 324.0,
+   "std": 1.3
+  },
+  {
+   "seq": "32K",
+   "mask": "Global Sliding Window",
+   "method": "magi",
+   "tflops": 465.0,
+   "std": 1.2
+  },
+  {
+   "seq": "32K",
+   "mask": "Global Sliding Window",
+   "method": "flashmask3",
+   "tflops": 506.0,
+   "std": 1.3
+  },
+  {
+   "seq": "32K",
+   "mask": "Causal Blockwise Mask",
+   "method": "flashmask",
+   "tflops": 286.0,
+   "std": 58.5
+  },
+  {
+   "seq": "32K",
+   "mask": "Causal Blockwise Mask",
+   "method": "flex",
+   "tflops": 328.0,
+   "std": 66.1
+  },
+  {
+   "seq": "32K",
+   "mask": "Causal Blockwise Mask",
+   "method": "magi",
+   "tflops": 464.0,
+   "std": 84.4
+  },
+  {
+   "seq": "32K",
+   "mask": "Causal Blockwise Mask",
+   "method": "flashmask3",
+   "tflops": 518.0,
+   "std": 102.8
+  },
+  {
+   "seq": "32K",
+   "mask": "Prefix LM Document Mask",
+   "method": "flashmask",
+   "tflops": 210.0,
+   "std": 15.2
+  },
+  {
+   "seq": "32K",
+   "mask": "Prefix LM Document Mask",
+   "method": "flex",
+   "tflops": 293.0,
+   "std": 25.9
+  },
+  {
+   "seq": "32K",
+   "mask": "Prefix LM Document Mask",
+   "method": "magi",
+   "tflops": 361.0,
+   "std": 22.5
+  },
+  {
+   "seq": "32K",
+   "mask": "Prefix LM Document Mask",
+   "method": "flashmask3",
+   "tflops": 443.0,
+   "std": 33.8
+  },
+  {
+   "seq": "32K",
+   "mask": "Prefix LM Causal Mask",
+   "method": "flashmask",
+   "tflops": 309.0,
+   "std": 0.4
+  },
+  {
+   "seq": "32K",
+   "mask": "Prefix LM Causal Mask",
+   "method": "flex",
+   "tflops": 372.0,
+   "std": 0.6
+  },
+  {
+   "seq": "32K",
+   "mask": "Prefix LM Causal Mask",
+   "method": "magi",
+   "tflops": 580.0,
+   "std": 1.3
+  },
+  {
+   "seq": "32K",
+   "mask": "Prefix LM Causal Mask",
+   "method": "flashmask3",
+   "tflops": 604.0,
+   "std": 0.6
+  },
+  {
+   "seq": "32K",
+   "mask": "QK-sparse Mask",
+   "method": "flashmask",
+   "tflops": 313.0,
+   "std": 2.8
+  },
+  {
+   "seq": "32K",
+   "mask": "QK-sparse Mask",
+   "method": "flex",
+   "tflops": 371.0,
+   "std": 3.9
+  },
+  {
+   "seq": "32K",
+   "mask": "QK-sparse Mask",
+   "method": "magi",
+   "tflops": 543.0,
+   "std": 7.5
+  },
+  {
+   "seq": "32K",
+   "mask": "QK-sparse Mask",
+   "method": "flashmask3",
+   "tflops": 592.0,
+   "std": 5.1
+  },
+  {
+   "seq": "32K",
+   "mask": "Random Eviction Mask",
+   "method": "flashmask",
+   "tflops": 305.0,
+   "std": 0.4
+  },
+  {
+   "seq": "32K",
+   "mask": "Random Eviction Mask",
+   "method": "flex",
+   "tflops": 310.0,
+   "std": 0.4
+  },
+  {
+   "seq": "32K",
+   "mask": "Random Eviction Mask",
+   "method": "magi",
+   "tflops": 8.0,
+   "std": 0.0
+  },
+  {
+   "seq": "32K",
+   "mask": "Random Eviction Mask",
+   "method": "flashmask3",
+   "tflops": 528.0,
+   "std": 0.4
+  },
+  {
+   "seq": "128K",
+   "mask": "Full",
+   "method": "flashmask",
+   "tflops": 359.0,
+   "std": 0.2
+  },
+  {
+   "seq": "128K",
+   "mask": "Full",
+   "method": "flex",
+   "tflops": 415.0,
+   "std": 0.4
+  },
+  {
+   "seq": "128K",
+   "mask": "Full",
+   "method": "magi",
+   "tflops": 595.0,
+   "std": 2.0
+  },
+  {
+   "seq": "128K",
+   "mask": "Full",
+   "method": "flashmask3",
+   "tflops": 630.0,
+   "std": 0.8
+  },
+  {
+   "seq": "128K",
+   "mask": "Causal",
+   "method": "flashmask",
+   "tflops": 349.0,
+   "std": 0.6
+  },
+  {
+   "seq": "128K",
+   "mask": "Causal",
+   "method": "flex",
+   "tflops": 377.0,
+   "std": 0.0
+  },
+  {
+   "seq": "128K",
+   "mask": "Causal",
+   "method": "magi",
+   "tflops": 581.0,
+   "std": 0.3
+  },
+  {
+   "seq": "128K",
+   "mask": "Causal",
+   "method": "flashmask3",
+   "tflops": 628.0,
+   "std": 0.3
+  },
+  {
+   "seq": "128K",
+   "mask": "Sliding Window",
+   "method": "flashmask",
+   "tflops": 290.0,
+   "std": 0.4
+  },
+  {
+   "seq": "128K",
+   "mask": "Sliding Window",
+   "method": "flex",
+   "tflops": 358.0,
+   "std": 0.4
+  },
+  {
+   "seq": "128K",
+   "mask": "Sliding Window",
+   "method": "magi",
+   "tflops": 523.0,
+   "std": 2.4
+  },
+  {
+   "seq": "128K",
+   "mask": "Sliding Window",
+   "method": "flashmask3",
+   "tflops": 569.0,
+   "std": 0.3
+  },
+  {
+   "seq": "128K",
+   "mask": "Causal Document Mask",
+   "method": "flashmask",
+   "tflops": 280.0,
+   "std": 25.8
+  },
+  {
+   "seq": "128K",
+   "mask": "Causal Document Mask",
+   "method": "flex",
+   "tflops": 353.0,
+   "std": 35.1
+  },
+  {
+   "seq": "128K",
+   "mask": "Causal Document Mask",
+   "method": "magi",
+   "tflops": 514.0,
+   "std": 48.8
+  },
+  {
+   "seq": "128K",
+   "mask": "Causal Document Mask",
+   "method": "flashmask3",
+   "tflops": 551.0,
+   "std": 53.8
+  },
+  {
+   "seq": "128K",
+   "mask": "Document Mask",
+   "method": "flashmask",
+   "tflops": 267.0,
+   "std": 66.5
+  },
+  {
+   "seq": "128K",
+   "mask": "Document Mask",
+   "method": "flex",
+   "tflops": 367.0,
+   "std": 108.2
+  },
+  {
+   "seq": "128K",
+   "mask": "Document Mask",
+   "method": "magi",
+   "tflops": 561.0,
+   "std": 59.9
+  },
+  {
+   "seq": "128K",
+   "mask": "Document Mask",
+   "method": "flashmask3",
+   "tflops": 581.0,
+   "std": 165.7
+  },
+  {
+   "seq": "128K",
+   "mask": "Share Question Mask",
+   "method": "flashmask",
+   "tflops": 250.0,
+   "std": 36.0
+  },
+  {
+   "seq": "128K",
+   "mask": "Share Question Mask",
+   "method": "flex",
+   "tflops": 330.0,
+   "std": 27.8
+  },
+  {
+   "seq": "128K",
+   "mask": "Share Question Mask",
+   "method": "magi",
+   "tflops": 469.0,
+   "std": 35.6
+  },
+  {
+   "seq": "128K",
+   "mask": "Share Question Mask",
+   "method": "flashmask3",
+   "tflops": 505.0,
+   "std": 42.4
+  },
+  {
+   "seq": "128K",
+   "mask": "Global Sliding Window",
+   "method": "flashmask",
+   "tflops": 272.0,
+   "std": 0.2
+  },
+  {
+   "seq": "128K",
+   "mask": "Global Sliding Window",
+   "method": "flex",
+   "tflops": 362.0,
+   "std": 0.0
+  },
+  {
+   "seq": "128K",
+   "mask": "Global Sliding Window",
+   "method": "magi",
+   "tflops": 545.0,
+   "std": 2.8
+  },
+  {
+   "seq": "128K",
+   "mask": "Global Sliding Window",
+   "method": "flashmask3",
+   "tflops": 579.0,
+   "std": 1.7
+  },
+  {
+   "seq": "128K",
+   "mask": "Causal Blockwise Mask",
+   "method": "flashmask",
+   "tflops": 301.0,
+   "std": 8.3
+  },
+  {
+   "seq": "128K",
+   "mask": "Causal Blockwise Mask",
+   "method": "flex",
+   "tflops": 366.0,
+   "std": 10.6
+  },
+  {
+   "seq": "128K",
+   "mask": "Causal Blockwise Mask",
+   "method": "magi",
+   "tflops": 563.0,
+   "std": 16.2
+  },
+  {
+   "seq": "128K",
+   "mask": "Causal Blockwise Mask",
+   "method": "flashmask3",
+   "tflops": 590.0,
+   "std": 17.5
+  },
+  {
+   "seq": "128K",
+   "mask": "Prefix LM Document Mask",
+   "method": "flashmask",
+   "tflops": 229.0,
+   "std": 17.7
+  },
+  {
+   "seq": "128K",
+   "mask": "Prefix LM Document Mask",
+   "method": "flex",
+   "tflops": 354.0,
+   "std": 36.0
+  },
+  {
+   "seq": "128K",
+   "mask": "Prefix LM Document Mask",
+   "method": "magi",
+   "tflops": 513.0,
+   "std": 45.2
+  },
+  {
+   "seq": "128K",
+   "mask": "Prefix LM Document Mask",
+   "method": "flashmask3",
+   "tflops": 552.0,
+   "std": 54.4
+  },
+  {
+   "seq": "128K",
+   "mask": "Prefix LM Causal Mask",
+   "method": "flashmask",
+   "tflops": 308.0,
+   "std": 0.3
+  },
+  {
+   "seq": "128K",
+   "mask": "Prefix LM Causal Mask",
+   "method": "flex",
+   "tflops": 380.0,
+   "std": 0.0
+  },
+  {
+   "seq": "128K",
+   "mask": "Prefix LM Causal Mask",
+   "method": "magi",
+   "tflops": 589.0,
+   "std": 0.8
+  },
+  {
+   "seq": "128K",
+   "mask": "Prefix LM Causal Mask",
+   "method": "flashmask3",
+   "tflops": 601.0,
+   "std": 0.9
+  },
+  {
+   "seq": "128K",
+   "mask": "QK-sparse Mask",
+   "method": "flashmask",
+   "tflops": 315.0,
+   "std": 4.2
+  },
+  {
+   "seq": "128K",
+   "mask": "QK-sparse Mask",
+   "method": "flex",
+   "tflops": 380.0,
+   "std": 4.8
+  },
+  {
+   "seq": "128K",
+   "mask": "QK-sparse Mask",
+   "method": "magi",
+   "tflops": 580.0,
+   "std": 13.8
+  },
+  {
+   "seq": "128K",
+   "mask": "QK-sparse Mask",
+   "method": "flashmask3",
+   "tflops": 600.0,
+   "std": 9.2
+  },
+  {
+   "seq": "128K",
+   "mask": "Random Eviction Mask",
+   "method": "flashmask",
+   "tflops": 308.0,
+   "std": 0.1
+  },
+  {
+   "seq": "128K",
+   "mask": "Random Eviction Mask",
+   "method": "flex",
+   "tflops": 316.0,
+   "std": 0.0
+  },
+  {
+   "seq": "128K",
+   "mask": "Random Eviction Mask",
+   "method": "magi",
+   "tflops": 8.0,
+   "std": 0.0
+  },
+  {
+   "seq": "128K",
+   "mask": "Random Eviction Mask",
+   "method": "flashmask3",
+   "tflops": 538.0,
+   "std": 0.4
+  }
+ ]
+}

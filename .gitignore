@@ -1,0 +1,8 @@
+.cache/
+__pycache__/
+*.pyc
+.venv/
+logs/_scratch/
+explainer/media/_render/
+kernel/build/
+kernel/result
