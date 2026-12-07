@@ -42,11 +42,21 @@ out.sum().backward()
 with n = 1 (LTS, causal), 2 (LTS, LTE when causal; LTS, UTE otherwise), or 4 (LTS, LTE,
 UTS, UTE). Rows in [LTS, LTE) and [UTS, UTE) of key column j are masked.
 
+## Tests
+
+`tests/test_flashmask3.py` compares forward output and q/k/v gradients with an fp32 PyTorch
+reference on six masks at 1K and 4K tokens; `benchmarks/benchmark.py` times three masks at
+8K and 32K. On an H100 both pass (`logs/h100/kernel_test.log` in the repository).
+
 ## Build
 
 `kernel/sync_from_vendor.py` regenerates `flashmask3_cuda/` and the Torch binding from the
 vendored upstream files (`--check` verifies them); see the repository README for the
 `kernel-builder` command.
+
+Provenance: the `torch214-cu130-x86_64-linux` build records repository commit `42e8a71`
+with `dirty: true`. Files outside `kernel/` (README, report scripts) were edited while it
+built; `kernel/` and `third_party/` are identical at `42e8a71` and later commits.
 
 ## License
 

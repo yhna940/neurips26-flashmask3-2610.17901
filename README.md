@@ -141,9 +141,14 @@ docker run --rm --memory 16g --memory-swap 16g -v "$PWD:/work" -w /work/kernel \
   nix build --accept-flake-config -L --max-jobs 1 --cores 1 .#redistributable.$V -o result
   mkdir -p build && cp -rL result/$V build/'
 modal run kernel/test_on_modal.py          # tests against an fp32 reference + benchmark on an H100
+# the Hub package as users get it: download a snapshot, then
+FLASHMASK3_SNAPSHOT=DIR modal run kernel/test_on_modal.py --snapshot DIR
 ```
 
-Kernel Hub publishing needs access we do not have, so the build is a plain model repo:
+Both the local build and the uploaded package pass the 12 tests (forward and backward
+against an fp32 reference on six masks; `logs/h100/kernel_test.log`, `kernel_test_hub.log`)
+and run at the measured speed. Kernel Hub publishing needs access we do not have, so the
+build is a plain model repo:
 
 ```python
 from pathlib import Path

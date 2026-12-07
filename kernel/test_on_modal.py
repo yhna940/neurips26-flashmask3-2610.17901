@@ -2,7 +2,7 @@
 """Run the kernel package's tests and benchmark on a Modal H100.
 
     modal run kernel/test_on_modal.py                 # the local build in kernel/build/
-    modal run kernel/test_on_modal.py --hub           # the Hub repo yhna/flashmask3-kernel
+    modal run kernel/test_on_modal.py --snapshot DIR  # a downloaded snapshot of yhna/flashmask3-kernel
 
 PyTorch 2.14 / CUDA 13.0 to match the torch214-cu130 build variant. About 5 minutes of
 H100 time (~$0.4); the function stops after 30 minutes. Output goes to logs/h100/kernel_test.log.
@@ -24,16 +24,18 @@ image = (
     .pip_install("kernels==0.19.1", "pytest==8.4.2", "numpy<2.4", "huggingface_hub")
     .add_local_dir(str(ROOT / "kernel"), remote_path="/root/repro/kernel",
                    ignore=["result", "flashmask3_cuda", "**/__pycache__"], copy=True)
-    .add_local_file(str(ROOT / "scripts" / "fast_sparsity.py"), "/root/repro/scripts/fast_sparsity.py")
+    .add_local_file(str(ROOT / "scripts" / "fast_sparsity.py"), "/root/repro/scripts/fast_sparsity.py", copy=True)
 )
+SNAPSHOT = os.environ.get("FLASHMASK3_SNAPSHOT")
+if SNAPSHOT:
+    image = image.add_local_dir(SNAPSHOT, remote_path="/root/snapshot", copy=True)
 app = modal.App("flashmask3-kernel-test", image=image)
 
 
 @app.function(gpu="H100", timeout=30 * 60, retries=0)
-def run(hub: bool) -> str:
+def run(snapshot: bool) -> str:
     env = {**os.environ, "PYTHONUNBUFFERED": "1"}
-    if not hub:
-        env["FLASHMASK3_KERNEL_DIR"] = "/root/repro/kernel"
+    env["FLASHMASK3_KERNEL_DIR"] = "/root/snapshot" if snapshot else "/root/repro/kernel"
     out = []
     for cmd in (["nvidia-smi", "--query-gpu=name,driver_version", "--format=csv,noheader"],
                 ["python", "-m", "pytest", "-q", "kernel/tests"],
@@ -45,8 +47,10 @@ def run(hub: bool) -> str:
 
 
 @app.local_entrypoint()
-def main(hub: bool = False) -> None:
-    text = run.remote(hub)
+def main(snapshot: str = "") -> None:
+    if snapshot and os.environ.get("FLASHMASK3_SNAPSHOT") != snapshot:
+        raise SystemExit("set FLASHMASK3_SNAPSHOT to the same folder (it is baked into the image)")
+    text = run.remote(bool(snapshot))
     d = ROOT / "logs" / "h100"
     d.mkdir(parents=True, exist_ok=True)
-    (d / ("kernel_test_hub.log" if hub else "kernel_test.log")).write_text(text, encoding="utf-8")
+    (d / ("kernel_test_hub.log" if snapshot else "kernel_test.log")).write_text(text, encoding="utf-8")

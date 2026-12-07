@@ -1,0 +1,19 @@
+$ nvidia-smi --query-gpu=name,driver_version --format=csv,noheader
+NVIDIA H200, 620.70.06
+(exit 0)
+
+$ python -m pytest -q kernel/tests
+............                                                             [100%]
+12 passed in 4.94s
+(exit 0)
+
+$ python kernel/benchmarks/benchmark.py
+      S mask                    density   fwd ms   bwd ms  TFLOPs/s
+   8192 causal (explicit LTS=S)    0.508    15.82    39.86     561.6
+   8192 causal document           0.185     6.46    16.39     498.0
+   8192 document                  0.354    11.59    28.78     540.0
+  32768 causal (explicit LTS=S)    0.502    59.15   148.15     596.4
+  32768 causal document           0.171    21.52    52.91     566.6
+  32768 document                  0.339    40.68   101.42     586.7
+Kernel 'flashmask3' variant 'torch214-cu130-x86_64-linux' was built from a dirty git tree (kernel source had uncommitted changes). Its recorded git revision does not fully identify the sources it was built from, so the build may not be reproducible.
+(exit 0)
