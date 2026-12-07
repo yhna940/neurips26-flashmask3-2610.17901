@@ -108,9 +108,23 @@ def bench_flex(args, rec) -> None:
 # ------------------------------------------------------------------ FlashAttention-3
 
 
+FA3_LOCAL = Path(os.environ.get("FA3_DIR", "/opt/flash-attn3"))
+
+
 def fa3_module():
-    from kernels import get_kernel
-    return get_kernel(FA3_REPO, revision=FA3_REVISION)
+    """FA3 from the torch28-cxx11-cu128 build of kernels-community/flash-attn3 at
+    FA3_REVISION, downloaded into the image (scripts/run_on_modal.py).
+
+    That build predates the metadata format `kernels` 0.19 reads, so the variant folder
+    (itself a Python package around one .so) is imported directly."""
+    import importlib.util
+    variant = FA3_LOCAL / "build" / "torch28-cxx11-cu128-x86_64-linux"
+    spec = importlib.util.spec_from_file_location("flash_attn3_torch28", variant / "__init__.py",
+                                                  submodule_search_locations=[str(variant)])
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
 
 
 def doc_lengths(case: common.Case) -> list[int]:
@@ -193,7 +207,7 @@ def cmd_correctness(args) -> int:
     S, H, D = case.seq_len, 4, common.HEAD_DIM
     torch.manual_seed(0)
     q, k, v = (torch.randn(1, S, H, D, device="cuda", dtype=torch.bfloat16) for _ in range(3))
-    mods = flex_mask_mods(bf, case, 1, 1)
+    mods = flex_mask_mods(bf, case, 1, H)
     worst = {}
     for mask in common.MASKS:
         want = dense[(mask, 0)]
@@ -202,12 +216,20 @@ def cmd_correctness(args) -> int:
         got = np.ones_like(want) if mod is None else create_mask(mod, 1, 1, S, S, device="cuda").cpu().numpy()
         agree = float((got == want).mean())
         flex_dense = torch.nn.attention.flex_attention.flex_attention
+        # The harness builds the block mask for one head (B = H = 1) and broadcasts it.
         bm = None if mod is None else bf.create_block_mask(mod, 1, 1, S, S, device="cuda")
         out = flex_dense(q.transpose(1, 2), k.transpose(1, 2), v.transpose(1, 2), block_mask=bm).transpose(1, 2)
-        ref_own = reference(q, k, v, got)
+        got_heads = got if mod is None else create_mask(mod, 1, H, S, S, device="cuda").cpu().numpy()
+        ref_own = reference(q, k, v, got_heads)
         err_own = float((out.float() - ref_own).abs().max())
         err_fm = float((out.float() - ref).abs().max())
-        print(f"CHECK flex  {mask:24s} mask_agreement={agree:.6f} err_vs_own_mask={err_own:.4f} err_vs_flashmask_mask={err_fm:.4f}", flush=True)
+        extra = ""
+        if mod is not None and not (got_heads == got_heads[:, :1]).all():
+            # The mask differs per head: also build the block mask for every head.
+            bmh = bf.create_block_mask(mod, 1, H, S, S, device="cuda")
+            outh = flex_dense(q.transpose(1, 2), k.transpose(1, 2), v.transpose(1, 2), block_mask=bmh).transpose(1, 2)
+            extra = f" err_vs_own_mask_with_per_head_block_mask={float((outh.float() - ref_own).abs().max()):.4f}"
+        print(f"CHECK flex  {mask:24s} mask_agreement={agree:.6f} err_vs_own_mask={err_own:.4f} err_vs_flashmask_mask={err_fm:.4f}{extra}", flush=True)
         worst["flex"] = max(worst.get("flex", 0.0), err_own)
         if mask in common.FA3_MASKS:
             out = fa3_call(fa3, mask, case, 1, q, k, v)()

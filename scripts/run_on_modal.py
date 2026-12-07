@@ -44,6 +44,7 @@ PADDLE_WHEEL = ("https://paddle-whl.cdn.bcebos.com/stable/cu129/paddlepaddle-gpu
                 "paddlepaddle_gpu-3.4.0-cp312-cp312-linux_x86_64.whl")
 PADDLE_WHEEL_SHA256 = "2b950cffd8cb88b384867b7acd07ea15e08f3dfb4612d8ed92232cc430f8d343"
 ATTN_GYM_COMMIT = "d955666e83acbb0e272d3e35db4cdba77a3c31f6"  # 2025-09-09: works with PyTorch 2.8 (later commits import torch 2.9 AuxRequest)
+FA3_REVISION = "e29f138fc363b396e5d2706c8a5f6fa7d36f41e0"
 MAGI_COMMIT = "d97b726bd74c6a2e258fe8608a652e6eb355fa2f"
 HARNESS_PIP = ["numpy<2.4", "tabulate==0.9.0", "jsonargparse==4.40.0", "einops==0.8.1"]
 
@@ -72,6 +73,13 @@ torch_image = with_source(
     .run_commands("git clone https://github.com/meta-pytorch/attention-gym.git /opt/attention-gym",
                   f"cd /opt/attention-gym && git checkout {ATTN_GYM_COMMIT}")
     .env({"PYTHONPATH": "/opt/attention-gym"})
+    # The kernel-type Hub API no longer serves a PyTorch 2.8 build of flash-attn3, so the
+    # torch28 build of the pinned revision is fetched once and loaded with get_local_kernel.
+    .run_commands(
+        "python -c \"from huggingface_hub import snapshot_download; snapshot_download("
+        f"'kernels-community/flash-attn3', revision='{FA3_REVISION}', local_dir='/opt/flash-attn3', "
+        "allow_patterns=['build/torch28-cxx11-cu128-x86_64-linux/*'])\""
+    )
 )
 
 magi_image = with_source(
@@ -197,18 +205,20 @@ def save_result(method: str, argv: list[str], payload: dict) -> Path:
 
 @app.local_entrypoint()
 def main(stage: str = "smoke", methods: str = "flashmask3,flashmask,flex,fa3,magi", seqs: str = "8K,32K,128K",
-         samples: int = 0, extra: str = "", timeout_min: int = 90) -> None:
+         samples: int = 0, extra: str = "", timeout_min: int = 90,
+         checks: str = "flashmask,torch,magi") -> None:
     method_list = [m for m in methods.split(",") if m]
     seq_list = seqs.split(",")
     if stage == "check":
         exp = paddle_job.remote(["fm_bench.py", "export-masks", "--out", "/tmp/masks.npz", "--samples", "1"])
         save_log("check_export_masks", exp["output"])
         files = {"/tmp/masks.npz": exp["masks"]}
-        calls = {
-            "check_flashmask": paddle_job.spawn(["fm_bench.py", "correctness"]),
-            "check_torch": torch_job.spawn(["torch_bench.py", "correctness", "--masks", "/tmp/masks.npz"], files),
-            "check_magi": magi_job.spawn(["magi_bench.py", "correctness", "--masks", "/tmp/masks.npz"], files),
+        jobs = {
+            "flashmask": lambda: paddle_job.spawn(["fm_bench.py", "correctness"]),
+            "torch": lambda: torch_job.spawn(["torch_bench.py", "correctness", "--masks", "/tmp/masks.npz"], files),
+            "magi": lambda: magi_job.spawn(["magi_bench.py", "correctness", "--masks", "/tmp/masks.npz"], files),
         }
+        calls = {f"check_{k}": jobs[k]() for k in checks.split(",")}
         for name, call in calls.items():
             try:
                 res = call.get()
