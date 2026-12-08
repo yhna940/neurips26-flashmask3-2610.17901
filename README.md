@@ -62,11 +62,14 @@ Out of scope, by decision: context-parallel runs (CP 4-32, Fig. 6, Table 5) and 
 | Masks and samples | 12 masks, document samples from the harness | the authors' harness `umiswing/test_flashmask` at `5003ea8`, 5 samples per length |
 | Timing | 10 warm-up, mean of 50, CUDA events | same, for every method |
 
-Pinned sources are in `third_party/` (exact copies; see `third_party/PINS.md`).
+Pinned sources are listed in `third_party/PINS.md`. The flash-attention kernel source is
+vendored there as an exact copy; the authors' harness has no license file, so it is not
+redistributed: the Modal images fetch it by commit id, and `scripts/fetch_harness.sh` does
+the same locally.
 
 ## What we changed, and why
 
-All in `scripts/`, never in the vendored code:
+All in `scripts/`, never in the pinned upstream code:
 
 - `fm_bench.py` calls the harness's own `test_mask` and mask generators; it swaps in a
   vectorized copy of the harness's block-sparsity function (identical output on 74/74
@@ -167,7 +170,8 @@ fm3 = get_local_kernel(Path(snapshot_download("yhna/flashmask3-kernel")))
   unknown, but the bundled flash-attention commit and CUTLASS match.
 - FlexAttention at 8K and 32K comes from the interrupted run, 128K from a rerun on another
   instance.
-- `umiswing/test_flashmask` has no license file; it is vendored here for reproducibility.
+- `umiswing/test_flashmask` has no license file, so it is fetched from GitHub at `5003ea8`
+  rather than included; the reproduction depends on that repository staying available.
 
 ## License
 

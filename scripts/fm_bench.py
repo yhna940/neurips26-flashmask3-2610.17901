@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """FlashMask-3 and FlashMask (PaddlePaddle 3.4.0) through the authors' harness.
 
-Runs inside the PaddlePaddle image (scripts/run_on_modal.py). It imports the vendored
-`third_party/test_flashmask/benchmark_flashmask.py` and calls its own `test_mask` and
+Runs inside the PaddlePaddle image (scripts/run_on_modal.py). It imports the harness's
+`benchmark_flashmask.py` (fetched at the pinned commit into `$TEST_FLASHMASK_DIR`) and calls its own `test_mask` and
 mask generators with the cases of its `main()` (D = 128, H = 32, B = 128K / S). Two
 things are swapped in, neither of which changes a number:
 

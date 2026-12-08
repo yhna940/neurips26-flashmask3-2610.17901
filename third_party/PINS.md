@@ -1,12 +1,13 @@
 # Pinned upstream code
 
 Each folder is an exact copy (`git archive`) of the upstream repository at the commit below.
-Nothing in here is edited; adaptations live in `scripts/`.
+Nothing in here is edited; adaptations live in `scripts/`. The authors' harness is pinned
+here too but not redistributed, because its repository has no license file.
 
 | Folder | Upstream | Commit | Why this commit |
 |---|---|---|---|
 | `flash-attention/` (only `csrc/flashmask_v2`, `LICENSE`, `AUTHORS`) | https://github.com/PaddlePaddle/flash-attention | `1f3e4bb9aaa0dbefa96181bf6026e810f3ebecc1` (2026-05-26) | The `third_party/flashattn` submodule of PaddlePaddle v3.4.0 (released 2026-09-11), the release whose `libflashmaskv2.so` we run. `csrc/flashmask_v2` is the FlashMask-3 Hopper kernel (FlashMask's README: "C++/CUDA FlashMask-3 ... called through the `_C_ops.flashmask_attention_v2` APIs"). Its CUTLASS submodule is `afa1772203677c5118fcd82537a9c8fefbcc7008`, the "CUTLASS afa177" the paper lists. The `cutlass/` gitlink is empty here. |
-| `test_flashmask/` | https://github.com/umiswing/test_flashmask | `5003ea867f74f066735f658120227bf9e08fbb1a` (2026-09-17) | The authors' benchmark harness (FlashMask, FlexAttention, MagiAttention scripts and the document-length samples). Last commit before the paper (2026-10-13); the first one with all 12 masks enabled. The upstream repository has no LICENSE file. |
+| `test_flashmask/` (not committed: fetched by `scripts/fetch_harness.sh` and by the Modal images) | https://github.com/umiswing/test_flashmask | `5003ea867f74f066735f658120227bf9e08fbb1a` (2026-09-17) | The authors' benchmark harness (FlashMask, FlexAttention, MagiAttention scripts and the document-length samples). Last commit before the paper (2026-10-13); the first one with all 12 masks enabled. The upstream repository has no LICENSE file, so it is fetched by commit id (git verifies the content) rather than copied here. |
 
 Not vendored, pinned by version inside the Modal images (`scripts/images.py`):
 

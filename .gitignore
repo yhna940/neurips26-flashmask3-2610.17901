@@ -6,3 +6,4 @@ logs/_scratch/
 explainer/media/_render/
 kernel/build/
 kernel/result
+third_party/test_flashmask/

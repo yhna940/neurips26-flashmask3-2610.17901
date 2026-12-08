@@ -38,7 +38,8 @@ import modal
 
 ROOT = Path(__file__).resolve().parent.parent
 REMOTE = "/root/repro"
-SRC_IGNORE = [".git", ".cache", ".venv", "**/__pycache__", "**/*.pyc", "results", "logs", "explainer", "kernel"]
+SRC_IGNORE = [".git", ".cache", ".venv", "**/__pycache__", "**/*.pyc", "results", "logs", "explainer", "kernel",
+              "third_party/test_flashmask"]
 
 PADDLE_WHEEL = ("https://paddle-whl.cdn.bcebos.com/stable/cu129/paddlepaddle-gpu/"
                 "paddlepaddle_gpu-3.4.0-cp312-cp312-linux_x86_64.whl")
@@ -46,16 +47,29 @@ PADDLE_WHEEL_SHA256 = "2b950cffd8cb88b384867b7acd07ea15e08f3dfb4612d8ed92232cc43
 ATTN_GYM_COMMIT = "d955666e83acbb0e272d3e35db4cdba77a3c31f6"  # 2025-09-09: works with PyTorch 2.8 (later commits import torch 2.9 AuxRequest)
 FA3_REVISION = "e29f138fc363b396e5d2706c8a5f6fa7d36f41e0"
 MAGI_COMMIT = "d97b726bd74c6a2e258fe8608a652e6eb355fa2f"
+# The authors' harness has no license file, so it is fetched here instead of redistributed
+# (same commit as scripts/fetch_harness.sh).
+HARNESS_COMMIT = "5003ea867f74f066735f658120227bf9e08fbb1a"
+HARNESS_DIR = "/opt/test_flashmask"
 HARNESS_PIP = ["numpy<2.4", "tabulate==0.9.0", "jsonargparse==4.40.0", "einops==0.8.1"]
 
 
 def with_source(image: modal.Image) -> modal.Image:
-    return image.env({"PYTHONUNBUFFERED": "1"}).add_local_dir(str(ROOT), remote_path=REMOTE, ignore=SRC_IGNORE)
+    return (
+        image.run_commands(
+            f"git init -q {HARNESS_DIR}",
+            f"git -C {HARNESS_DIR} fetch -q --depth 1 https://github.com/umiswing/test_flashmask.git {HARNESS_COMMIT}",
+            f"git -C {HARNESS_DIR} checkout -q FETCH_HEAD",
+            f"test $(git -C {HARNESS_DIR} rev-parse HEAD) = {HARNESS_COMMIT}",
+        )
+        .env({"PYTHONUNBUFFERED": "1", "TEST_FLASHMASK_DIR": HARNESS_DIR})
+        .add_local_dir(str(ROOT), remote_path=REMOTE, ignore=SRC_IGNORE)
+    )
 
 
 paddle_image = with_source(
     modal.Image.debian_slim(python_version="3.12")
-    .apt_install("curl")
+    .apt_install("curl", "git")
     .run_commands(
         f"curl -sSfL -o /tmp/paddlepaddle_gpu-3.4.0-cp312-cp312-linux_x86_64.whl {PADDLE_WHEEL}",
         f"echo '{PADDLE_WHEEL_SHA256}  /tmp/paddlepaddle_gpu-3.4.0-cp312-cp312-linux_x86_64.whl' | sha256sum -c -",

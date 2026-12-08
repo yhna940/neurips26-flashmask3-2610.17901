@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check scripts/fast_sparsity.py against the harness's own flashmask_block_sparsity.
 
-The original function is taken verbatim from the vendored benchmark_flashmask.py (by
+The original function is taken verbatim from the harness's benchmark_flashmask.py (by
 AST, so PaddlePaddle is not needed) and run on a minimal stand-in for paddle tensors.
 Inputs: random column-wise bounds of every layout the function accepts (1, 2, or 4
 bounds, causal or not, one mask head or one per query head), plus real masks exported
@@ -47,10 +47,13 @@ class FakeTensor:
 
 
 def original():
-    src = (ROOT / "third_party" / "test_flashmask" / "benchmark_flashmask.py").read_text()
+    path = ROOT / "third_party" / "test_flashmask" / "benchmark_flashmask.py"
+    if not path.exists():
+        sys.exit("run scripts/fetch_harness.sh first (the authors' harness is not redistributed)")
+    src = path.read_text()
     fn = next(n for n in ast.parse(src).body if isinstance(n, ast.FunctionDef) and n.name == "flashmask_block_sparsity")
     ns = {"np": np}
-    exec(compile(ast.Module([fn], []), "flashmask_block_sparsity", "exec"), ns)  # noqa: S102 - vendored code
+    exec(compile(ast.Module([fn], []), "flashmask_block_sparsity", "exec"), ns)  # noqa: S102 - pinned harness code
     return ns["flashmask_block_sparsity"]
 
 

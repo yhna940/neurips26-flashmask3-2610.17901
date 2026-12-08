@@ -10,7 +10,7 @@ of the file has the same `main()`. So this driver keeps the harness's pieces tha
 define the measurement and replaces only the loop:
 
 - the mask generators (q_ranges, k_ranges, attention type per range) and
-  `calculate_sparsity`, imported from the vendored file unchanged;
+  `calculate_sparsity`, imported from the harness file unchanged;
 - the call: `flex_flash_attn_func(q, k, v, q_ranges, k_ranges, attn_type_map,
   disable_fwd_atomic_reduction=...)` with the per-mask flag the harness sets (True for
   Share Question, Global Sliding Window, and Random Eviction);

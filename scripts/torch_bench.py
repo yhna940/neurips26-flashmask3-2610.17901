@@ -3,8 +3,8 @@
 
 Runs inside the PyTorch image (scripts/run_on_modal.py).
 
-FlexAttention: imports the vendored `third_party/test_flashmask/benchmark_flexattention.py`
-and calls its `test_mask` and mask generators with the cases of its `main()` (D = 128,
+FlexAttention: imports the harness's `benchmark_flexattention.py` (fetched into
+`$TEST_FLASHMASK_DIR`) and calls its `test_mask` and mask generators with the cases of its `main()` (D = 128,
 H = 32, B = 128K / S). Its `do_bench` (triton.testing.do_bench) is replaced by
 `common.Recorder`, the paper's protocol (10 warm-up, mean of 50 CUDA-event iterations).
 
@@ -50,7 +50,7 @@ def split_sequence_from_flashmask_harness():
     tree = ast.parse(src)
     fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "split_sequence")
     ns: dict = {"random": __import__("random")}
-    exec(compile(ast.Module([fn], []), "split_sequence", "exec"), ns)  # noqa: S102 - vendored code
+    exec(compile(ast.Module([fn], []), "split_sequence", "exec"), ns)  # noqa: S102 - pinned harness code
     return ns["split_sequence"]
 
 
