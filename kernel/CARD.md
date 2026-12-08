@@ -56,7 +56,10 @@ vendored upstream files (`--check` verifies them); see the repository README for
 
 Provenance: the `torch214-cu130-x86_64-linux` build records repository commit `42e8a71`
 with `dirty: true`. Files outside `kernel/` (README, report scripts) were edited while it
-built; `kernel/` and `third_party/` are identical at `42e8a71` and later commits.
+built. Before release the repository history was rewritten to stop redistributing the
+authors' benchmark harness (it has no license), and `42e8a71` became `8aa49f0`; the trees
+are otherwise identical. `kernel/` and `third_party/flash-attention/` are the same at
+`8aa49f0` and later commits.
 
 ## License
 

@@ -25,7 +25,7 @@ Intern Repro Hackathon.
 <!-- VERDICT:END -->
 
 The verdict words and rules are defined in `scripts/make_report.py`, committed in
-`cdec578` before the first H100 measurement, and self-tested on the paper's own numbers
+`dd96763` before the first H100 measurement, and self-tested on the paper's own numbers
 (`python scripts/make_report.py --self-test`). Full per-cell tables: [REPORT.md](REPORT.md).
 
 In short: FlashMask-3's own throughput matches the paper's Figure 9 within 1% on 28 of the
@@ -172,6 +172,13 @@ fm3 = get_local_kernel(Path(snapshot_download("yhna/flashmask3-kernel")))
   instance.
 - `umiswing/test_flashmask` has no license file, so it is fetched from GitHub at `5003ea8`
   rather than included; the reproduction depends on that repository staying available.
+
+## History
+
+Before release, the history was rewritten once to remove the authors' benchmark harness,
+which has no license, from every commit; nothing else changed. Commit ids quoted in the
+agent trace and in the kernel build metadata are the old ones; the dataset's
+`runs/commit-map.txt` maps them to the ids here.
 
 ## License
 
