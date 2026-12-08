@@ -126,13 +126,60 @@
   })();
 
   // ------------------------------------------------------------------ clips
-  const clips = Array.from(document.querySelectorAll("figure.clip video"));
-  if (!reduce && "IntersectionObserver" in window) {
-    const io = new IntersectionObserver((entries) => entries.forEach((e) => {
-      if (e.isIntersecting) e.target.play().catch(() => {}); else e.target.pause();
-    }), { threshold: 0.5 });
-    clips.forEach((v) => { v.preload = "metadata"; io.observe(v); });
-  }
+  document.querySelectorAll("figure.clip video").forEach((v) => {
+    v.removeAttribute("controls");
+    const wrap = document.createElement("div");
+    wrap.className = "clip-wrap";
+    v.parentNode.insertBefore(wrap, v);
+    wrap.appendChild(v);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "clip-btn";
+    wrap.appendChild(btn);
+    const sync = () => {
+      const playing = !v.paused;
+      btn.textContent = playing ? "Pause" : "Play";
+      btn.setAttribute("aria-label", (playing ? "Pause" : "Play") + " the animation");
+      wrap.classList.toggle("is-paused", !playing);
+    };
+    const toggle = () => {
+      if (v.paused) { v.dataset.user = "play"; v.play().catch(() => {}); }
+      else { v.dataset.user = "pause"; v.pause(); }
+    };
+    btn.addEventListener("click", (e) => { e.stopPropagation(); toggle(); });
+    v.addEventListener("click", toggle);
+    v.addEventListener("play", sync);
+    v.addEventListener("pause", sync);
+    sync();
+    if (!reduce && "IntersectionObserver" in window) {
+      new IntersectionObserver((entries) => entries.forEach((e) => {
+        if (e.isIntersecting) { if (v.dataset.user !== "pause") v.play().catch(() => {}); }
+        else v.pause();
+      }), { threshold: 0.5 }).observe(v);
+    }
+  });
+
+  // Math: KaTeX renders \( \) and \[ \] once its deferred scripts have run.
+  document.addEventListener("DOMContentLoaded", () => {
+    if (window.renderMathInElement) {
+      window.renderMathInElement(document.body, {
+        delimiters: [{ left: "\\[", right: "\\]", display: true }, { left: "\\(", right: "\\)", display: false }],
+        throwOnError: false,
+      });
+    }
+  });
+
+
+  // Verdict in brief, under the hero.
+  (function strip() {
+    document.getElementById("vs-word").textContent = D.overall;
+    const pct = (x) => (x >= 0 ? "+" : "") + (x * 100).toFixed(1) + "%";
+    const stats = D.gains.map((g) => [`Gain over ${g.name}`, pct(g.ours), `paper ${pct(g.paper)}, ${g.verdict}`]);
+    stats.push(["Table 7, forward vs FlashMask", `${D.verdicts.table7Matches ?? "-"} of 15`, `cells within 0.10, ${D.verdicts.table7}`]);
+    document.getElementById("vs-stats").innerHTML = stats.map(([k, v, n]) =>
+      `<div><dt>${k}</dt><dd>${v}</dd><dd class="vs-note">${n}</dd></div>`).join("");
+  })();
+
 
   if (!D || !D.measured) {
     document.getElementById("results-intro").textContent = "The H100 runs have not been committed yet.";

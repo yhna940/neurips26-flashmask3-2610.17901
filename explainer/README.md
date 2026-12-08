@@ -24,6 +24,12 @@ H100 results. Upload this folder as the root of a Hugging Face static Space.
   `figures.py` names the functions.
 - `mstyle.py`: colours shared by the figures and the page, validated on the dark surface
   with the dataviz `validate_palette` check.
+- `vendor/katex/`: KaTeX 0.16.22 (MIT, its `LICENSE` alongside), served locally to typeset
+  the formulas.
 
 Regenerate after a new run: `python explainer/build_data.py`, then
 `explainer/render_media.sh` if a figure changed.
+
+## Why this concept
+
+<!-- To be written by the author (yhna940), not by the agent: why this paper's idea was chosen for an explainer. -->

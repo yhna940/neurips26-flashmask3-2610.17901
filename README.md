@@ -38,6 +38,10 @@ document, and QK-sparse masks. Table 7 (forward, FlashMask-3 vs FlashMask) repro
 cell by cell. Table 6 (FlashMask-3 vs FA3) holds in direction but our FlashMask-3 is
 closer to FA3 than published at 8K and 32K, so only 8 of 15 cells are within 0.07.
 
+## Takeaway
+
+<!-- To be written by the author (yhna940), not by the agent. -->
+
 ## Claims tested
 
 | Claim | Where | Bar for `verified` |

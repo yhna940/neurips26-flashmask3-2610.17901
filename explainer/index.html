@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FlashMask-3, reproduced on one H100</title>
 <meta name="description" content="How FlashMask-3 stores an attention mask as four vectors, skips tiles on Hopper, and what we measured when we re-ran its single-GPU benchmarks.">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
 <link rel="stylesheet" href="style.css">
+<script defer src="vendor/katex/katex.min.js"></script>
+<script defer src="vendor/katex/auto-render.min.js"></script>
 </head>
 <body>
 <main>
@@ -31,6 +34,11 @@
   </div>
 </header>
 
+<aside class="verdict-strip" aria-label="Verdict in brief">
+  <p class="vs-word">Verdict: <a href="#results" id="vs-word">consistent</a></p>
+  <dl id="vs-stats"></dl>
+</aside>
+
 <section>
   <h2>Why masks are the slow part</h2>
   <p>Long-context training packs many documents into one sequence and gives each a mask: causal inside a document, a shared prefix, a sliding window, a question shared by several answers. FlashAttention-3 handles causal, full, sliding-window, and variable-length documents natively. Everything else falls back to a general mechanism: FlexAttention compiles a mask function into a Triton kernel, MagiAttention describes the mask as a list of query and key ranges, and FlashMask encodes it column by column, but the FlashMask kernel was written for Ampere and uses none of Hopper's asynchronous TMA loads or warp-specialized WGMMA pipeline.</p>
@@ -39,7 +47,7 @@
 
 <section>
   <h2>Reading the mask one key at a time</h2>
-  <p>Column <em>j</em> of the mask belongs to key <em>j</em>. In every mask the paper uses, the rows that cannot see key <em>j</em> form at most one interval below the diagonal and one above it, so four numbers per key suffice: [LTS<sub>j</sub>, LTE<sub>j</sub>) and [UTS<sub>j</sub>, UTE<sub>j</sub>). A causal document mask needs only LTS, the end of key <em>j</em>'s document. The kernel applies the rule directly (<code>apply_flashmask</code> in <code>flash_mask.hpp</code>): a score is masked when its row lies in either interval.</p>
+  <p>Column <em>j</em> of the mask belongs to key <em>j</em>. In every mask the paper uses, the rows that cannot see key <em>j</em> form at most one interval below the diagonal and one above it, so four numbers per key suffice: \([\mathrm{LTS}_j, \mathrm{LTE}_j)\) and \([\mathrm{UTS}_j, \mathrm{UTE}_j)\). A causal document mask needs only LTS, the end of key <em>j</em>'s document. The kernel applies the rule directly (<code>apply_flashmask</code> in <code>flash_mask.hpp</code>): a score is masked when its row lies in either interval.</p>
   <figure class="clip">
     <video src="media/ColumnMask.mp4" poster="media/ColumnMask.png" muted loop playsinline controls preload="none"></video>
     <figcaption>A 12-token causal document mask becomes one vector of 12 numbers; the bidirectional version adds UTE.</figcaption>
@@ -51,7 +59,7 @@
   <p>The kernel works on 128&times;128 tiles. Before the attention kernel runs, a small kernel (<code>scanMaxMinChunkedKernel</code>) stores the minimum and maximum of each bound over every block of keys. With those, one comparison per tile settles its class. If the query rows of the tile start at or after the largest LTS of the key block and end before the smallest LTE, every score is masked and the tile is never loaded. If the rows overlap the interval at all, the tile is computed and then masked. Otherwise it is computed with no mask work at all.</p>
   <figure class="clip">
     <video src="media/BlockSkip.mp4" poster="media/BlockSkip.png" muted loop playsinline controls preload="none"></video>
-    <figcaption>Ten causal tiles of a 16-token example: four skipped, three partially masked, three unmasked. Each query tile gets a list of kept tiles, encoded as <em>n</em> (apply the mask) or &minus;<em>n</em>&minus;1 (no mask), the encoding in <code>generate_n_block</code>.</figcaption>
+    <figcaption>Ten causal tiles of a 16-token example: four skipped, three partially masked, three unmasked. Each query tile gets a list of kept tiles, encoded as \(n\) (apply the mask) or \(-n-1\) (no mask), the encoding in <code>generate_n_block</code>.</figcaption>
   </figure>
   <p>The same min and max feed the throughput numbers below. Every benchmark harness counts FLOPs only for tiles it does not skip, so a sparser mask does less work, and TFLOPs/s measures how well the remaining tiles run.</p>
 </section>
