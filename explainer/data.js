@@ -35,6 +35,7 @@ window.REPRO = {
  },
  "measured": true,
  "overall": "consistent",
+ "formVerdict": "inconclusive",
  "gains": [
   {
    "baseline": "flashmask",

@@ -177,3 +177,4 @@ th { font-weight: 400; color: var(--muted); }
 /* Videos use the page's width rather than the text column */
 figure.clip { width: min(960px, calc(100vw - 48px)); max-width: none; }
 @media (max-width: 720px) { .katex-display .katex { font-size: 0.95em; } }
+.vs-form { margin: 0.35rem 0 0; font-size: 0.9rem; color: var(--muted); }

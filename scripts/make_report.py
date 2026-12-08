@@ -62,6 +62,13 @@ T7_MIN_MATCH = 12             # verified: >= 12 of 15 match and FlashMask-3 fast
 T7_MIN_WINS_CONSISTENT = 14   # consistent: FlashMask-3 faster in >= 14 of 15
 # ---------------------------------------------------------------------------------------
 
+# The hackathon submission form accepts only verified / falsified / inconclusive. This map,
+# added on 2026-12-08 after the measurements, translates the overall verdict for the form. It
+# changes no threshold and never moves a verdict up: "consistent" (direction holds, stated
+# strength not reached) is not "verified", and it is not "falsified" either.
+FORM_VERDICT = {"verified": "verified", "consistent": "inconclusive",
+                "inconclusive": "inconclusive", "not consistent": "falsified"}
+
 
 def geomean(xs: list[float]) -> float:
     return math.exp(sum(math.log(x) for x in xs) / len(xs))
@@ -331,7 +338,10 @@ def render(paper: dict, ours: dict | None) -> tuple[str, dict[str, str]]:
     od = our_views(ours, explicit=False)
     jd = judge_all(od["fig"], od["t6"], od["t7"], paper)
 
-    lines += ["## Verdict", "", f"**Overall: {j['overall']}** (the weakest of the claims below).", "",
+    lines += ["## Verdict", "", f"**Overall: {j['overall']}** (the weakest of the claims below). "
+              f"**On the hackathon form: {FORM_VERDICT[j['overall']]}**, because the form has no word for "
+              "a claim whose direction holds but not at the stated strength (Table 6); see "
+              "\"Decisions made after the first measurement\" in REPORT.md.", "",
               "| Claim | Paper | Ours | Verdict |", "|---|---|---|---|"]
     for b, res in j["fig5"].items():
         ours_txt = (f"{fmt_pct(res['gain'])} (range {fmt_pct(res['min'])} to {fmt_pct(res['max'])}, "
@@ -424,7 +434,12 @@ def render(paper: dict, ours: dict | None) -> tuple[str, dict[str, str]]:
               "verdict with FA3 dispatch is reported in the Verdict table as a supplementary row.",
               "- `magi_atomic` (not judged): the harness passes `disable_fwd_atomic_reduction=True` for Share "
               "Question, Global Sliding Window, and Random Eviction; our 4K check found wrong outputs for two of "
-              "them with that setting, so these three masks are also measured with the atomic reduction on.", ""]
+              "them with that setting, so these three masks are also measured with the atomic reduction on.",
+              f"- The hackathon submission form takes only verified, falsified, or inconclusive. On 2026-12-08, "
+              f"after the measurements, the overall verdict was mapped onto it conservatively: verified stays "
+              f"verified, consistent and inconclusive become inconclusive, not consistent becomes falsified "
+              f"(`FORM_VERDICT`). So the form says {FORM_VERDICT[j['overall']]}: Figure 5 and Table 7 are verified, "
+              f"but Table 6 is only {j['table6']['verdict']}. No rule or threshold changed.", ""]
     lines += check_section()
     lines += ["## Runs", ""] + [f"- `{f}`: {json.dumps(m, sort_keys=True)}" for f, m in zip(ours["files"], ours["runs"])] + [""]
     return "\n".join(lines), sections

@@ -11,7 +11,7 @@ Intern Repro Hackathon.
 ## Verdict
 
 <!-- VERDICT:START -->
-**Overall: consistent** (the weakest of the claims below).
+**Overall: consistent** (the weakest of the claims below). **On the hackathon form: inconclusive**, because the form has no word for a claim whose direction holds but not at the stated strength (Table 6); see "Decisions made after the first measurement" in REPORT.md.
 
 | Claim | Paper | Ours | Verdict |
 |---|---|---|---|

@@ -173,6 +173,7 @@
   // Verdict in brief, under the hero.
   (function strip() {
     document.getElementById("vs-word").textContent = D.overall;
+    document.getElementById("vs-form").textContent = `On the hackathon form: ${D.formVerdict}`;
     const pct = (x) => (x >= 0 ? "+" : "") + (x * 100).toFixed(1) + "%";
     const stats = D.gains.map((g) => [`Gain over ${g.name}`, pct(g.ours), `paper ${pct(g.paper)}, ${g.verdict}`]);
     stats.push(["Table 7, forward vs FlashMask", `${D.verdicts.table7Matches ?? "-"} of 15`, `cells within 0.10, ${D.verdicts.table7}`]);
@@ -220,7 +221,7 @@
   (function verdict() {
     const v = document.getElementById("verdict");
     const add = (html) => { const p = document.createElement("p"); p.innerHTML = html; v.appendChild(p); };
-    add(`Overall: <span class="word">${D.overall}</span>, the weakest of the claims below.`);
+    add(`Overall: <span class="word">${D.overall}</span>, the weakest of the claims below. On the hackathon form, which has only verified, falsified, and inconclusive: <span class="word">${D.formVerdict}</span>.`);
     for (const g of D.gains) {
       add(g.ours == null
         ? `Over ${g.name}: <span class="word">${g.verdict}</span> (${g.cells} cells measured).`

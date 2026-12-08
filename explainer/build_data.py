@@ -36,6 +36,7 @@ def main() -> int:
         agg = ours["agg"]
         data["measured"] = True
         data["overall"] = j["overall"]
+        data["formVerdict"] = mr.FORM_VERDICT[j["overall"]]
         data["gains"] = [{
             "baseline": b, "name": mr.BASELINES[b], "verdict": r["verdict"],
             "ours": r.get("gain"), "oursMin": r.get("min"), "oursMax": r.get("max"),
