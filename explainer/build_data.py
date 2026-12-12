@@ -36,7 +36,9 @@ def main() -> int:
         agg = ours["agg"]
         data["measured"] = True
         data["overall"] = j["overall"]
-        data["formVerdict"] = mr.FORM_VERDICT[j["overall"]]
+        card = mr.judge_card(agg)  # the claim list's claim, added after measurement (see make_report.py)
+        data["formVerdict"] = mr.FORM_VERDICT[card["verdict"]]
+        data["card"] = {"clear": card["clear"], "n": card["n"], "verdict": card["verdict"]}
         data["gains"] = [{
             "baseline": b, "name": mr.BASELINES[b], "verdict": r["verdict"],
             "ours": r.get("gain"), "oursMin": r.get("min"), "oursMax": r.get("max"),

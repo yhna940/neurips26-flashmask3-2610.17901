@@ -69,6 +69,18 @@ T7_MIN_WINS_CONSISTENT = 14   # consistent: FlashMask-3 faster in >= 14 of 15
 FORM_VERDICT = {"verified": "verified", "consistent": "inconclusive",
                 "inconclusive": "inconclusive", "not consistent": "falsified"}
 
+# ---------------------------------------------------------------------------------------
+# ADDED AFTER THE MEASUREMENTS (2026-12-12), not pre-registered. The hackathon's claim list
+# names one claim for this paper, which the rules above do not test as such: in Table 6, on
+# Sliding Window, Causal Document and Document masks at 8K, 32K and 128K, FlashMask-3 has
+# higher fwd+bwd throughput than both FlexAttention and MagiAttention in all 9 settings, by
+# more than the summed std. CARD_* judges exactly that claim, on the numbers already
+# measured (no new run), and the form verdict is taken from it. The pre-registered overall
+# verdict above is unchanged and still reported.
+CARD_MASKS = ["Sliding Window", "Causal Document Mask", "Document Mask"]
+CARD_BASELINES = ["flex", "magi"]
+# ---------------------------------------------------------------------------------------
+
 
 def geomean(xs: list[float]) -> float:
     return math.exp(sum(math.log(x) for x in xs) / len(xs))
@@ -170,6 +182,44 @@ def judge_table7(ours: dict[tuple[str, str], float], paper: dict[tuple[str, str]
 
 
 # ------------------------------------------------------------------ data loading
+
+
+def judge_card(agg: dict[tuple[str, str, str], dict]) -> dict:
+    """The claim list's claim (added after measurement, see CARD_*).
+
+    agg maps (method, seq, mask) to {"total_tflops", "total_tflops_std"}.
+    - verified        if in all 9 cells FlashMask-3's mean exceeds each baseline's mean by
+                      more than the two stds summed;
+    - not consistent  if FlashMask-3 is behind either baseline in any cell;
+    - consistent      otherwise (ahead everywhere, but not always by more than the stds);
+    - inconclusive    if any of the 9 cells is missing.
+    """
+    cells, wins, clear = [], 0, 0
+    for s in SEQS:
+        for m in CARD_MASKS:
+            keys = [("flashmask3", s, m), *((b, s, m) for b in CARD_BASELINES)]
+            if not all(k in agg for k in keys):
+                return {"cells": cells, "verdict": "inconclusive"}
+            f = agg[("flashmask3", s, m)]
+            row = {"seq": s, "mask": m, "flashmask3": (f["total_tflops"], f["total_tflops_std"])}
+            ahead = margin = True
+            for b in CARD_BASELINES:
+                o = agg[(b, s, m)]
+                row[b] = (o["total_tflops"], o["total_tflops_std"])
+                ahead &= f["total_tflops"] > o["total_tflops"]
+                margin &= f["total_tflops"] - o["total_tflops"] > f["total_tflops_std"] + o["total_tflops_std"]
+            row["ahead"], row["clear"] = ahead, margin
+            wins += ahead
+            clear += margin
+            cells.append(row)
+    n = len(cells)
+    verdict = "verified" if clear == n else "not consistent" if wins < n else "consistent"
+    return {"cells": cells, "wins": wins, "clear": clear, "n": n, "verdict": verdict}
+
+
+def paper_card_agg(paper: dict) -> dict[tuple[str, str, str], dict]:
+    return {(meth, r["seq"], r["mask"]): {"total_tflops": r[meth]["mean"], "total_tflops_std": r[meth]["std"]}
+            for r in paper["table6"] for meth in ("flashmask3", *CARD_BASELINES)}
 
 
 def load_paper() -> dict:
@@ -310,6 +360,14 @@ def self_test() -> int:
     if judge_table6({k: v - 0.15 for k, v in pv["t6"].items()}, pv["t6"])["verdict"] == "verified":
         failures.append("Table 6 rule verifies ratios 0.15 below the paper")
 
+    card = judge_card(paper_card_agg(paper))
+    if card["verdict"] != "verified":
+        failures.append(f"claim-list rule gives '{card['verdict']}' on the paper's own numbers")
+    slow6 = {k: ({**v, "total_tflops": v["total_tflops"] * 0.7} if k[0] == "flashmask3" else v)
+             for k, v in paper_card_agg(paper).items()}
+    if judge_card(slow6)["verdict"] == "verified":
+        failures.append("claim-list rule verifies a FlashMask-3 that is 30% slower than published")
+
     for f in failures:
         print("FAIL", f)
     print(f"self-test: {len(failures)} failure(s)")
@@ -338,11 +396,19 @@ def render(paper: dict, ours: dict | None) -> tuple[str, dict[str, str]]:
     od = our_views(ours, explicit=False)
     jd = judge_all(od["fig"], od["t6"], od["t7"], paper)
 
-    lines += ["## Verdict", "", f"**Overall: {j['overall']}** (the weakest of the claims below). "
-              f"**On the hackathon form: {FORM_VERDICT[j['overall']]}**, because the form has no word for "
-              "a claim whose direction holds but not at the stated strength (Table 6); see "
+    card = judge_card(ours["agg"])
+    pcard = {(c["seq"], c["mask"]): c for c in judge_card(paper_card_agg(paper))["cells"]}
+    lines += ["## Verdict", "",
+              f"**On the hackathon form: {FORM_VERDICT[card['verdict']]}**, judged on the claim list's claim for "
+              f"this paper (Table 6: FlashMask-3 ahead of FlexAttention and MagiAttention by more than the summed "
+              f"std in all 9 Sliding Window / Causal Document / Document settings): {card['clear']}/{card['n']} cells. "
+              "That check was added on 2026-12-12, after the measurements, from numbers already measured; see "
               "\"Decisions made after the first measurement\" in REPORT.md.", "",
-              "| Claim | Paper | Ours | Verdict |", "|---|---|---|---|"]
+              f"**Pre-registered overall: {j['overall']}** (the weakest of the claims below, by the rules committed "
+              "before the first measurement; unchanged).", "",
+              "| Claim | Paper | Ours | Verdict |", "|---|---|---|---|",
+              f"| Claim list (added after measurement): FlashMask-3 > FlexAttention and MagiAttention by more than "
+              f"the summed std, 9 settings | 9/9 | {card['clear']}/{card['n']} | {card['verdict']} |"]
     for b, res in j["fig5"].items():
         ours_txt = (f"{fmt_pct(res['gain'])} (range {fmt_pct(res['min'])} to {fmt_pct(res['max'])}, "
                     f"{res['measured']}/{res['planned']} cells)") if "gain" in res else f"{res['measured']}/{res['planned']} cells"
@@ -361,6 +427,19 @@ def render(paper: dict, ours: dict | None) -> tuple[str, dict[str, str]]:
                  f"{jd['table6']['verdict']} / {jd['table7']['verdict']} |")
     lines.append("")
     sections["VERDICT"] = "\n".join(lines[lines.index("## Verdict") + 2:])
+
+    lines += ["## Claim list check: Table 6, FlashMask-3 vs FlexAttention and MagiAttention (added after measurement)", "",
+              "fwd+bwd TFLOPs/s, mean ± std over the mask samples of each cell (Sliding Window has one sample, "
+              "so its std is 0). A cell passes when FlashMask-3 leads each baseline by more than the two stds summed.", "",
+              "| Seq | Mask | FlashMask-3 ours / paper | FlexAttention ours / paper | MagiAttention ours / paper | "
+              "vs Flex ours / paper | Pass |", "|---|---|---|---|---|---|---|"]
+    for c in card["cells"]:
+        pc = pcard[(c["seq"], c["mask"])]
+        cols = [f"{c[m][0]:.1f} ± {c[m][1]:.1f} / {pc[m][0]:.1f} ± {pc[m][1]:.1f}" for m in ("flashmask3", "flex", "magi")]
+        lines.append(f"| {c['seq']} | {c['mask']} | " + " | ".join(cols) +
+                     f" | {c['flashmask3'][0] / c['flex'][0]:.2f}x / {pc['flashmask3'][0] / pc['flex'][0]:.2f}x | "
+                     + ("yes" if c["clear"] else "no") + " |")
+    lines.append("")
 
     # Figure 5 per-cell table.
     lines += ["## Figure 5 cells (fwd+bwd TFLOPs/s, ours / paper)", "",
@@ -438,8 +517,15 @@ def render(paper: dict, ours: dict | None) -> tuple[str, dict[str, str]]:
               f"- The hackathon submission form takes only verified, falsified, or inconclusive. On 2026-12-08, "
               f"after the measurements, the overall verdict was mapped onto it conservatively: verified stays "
               f"verified, consistent and inconclusive become inconclusive, not consistent becomes falsified "
-              f"(`FORM_VERDICT`). So the form says {FORM_VERDICT[j['overall']]}: Figure 5 and Table 7 are verified, "
-              f"but Table 6 is only {j['table6']['verdict']}. No rule or threshold changed.", ""]
+              f"(`FORM_VERDICT`). No rule or threshold changed.",
+              f"- On 2026-12-12 the submission form showed the claim list's claim for this paper, which is not the "
+              f"claim our Table 6 rule tests (that rule checks the ratio to FA3; the claim list checks the lead over "
+              f"FlexAttention and MagiAttention in the same table). `judge_card` was added to test that claim on the "
+              f"numbers already measured, without a new run, and the author chose to take the form verdict from it: "
+              f"{card['verdict']} ({card['clear']}/{card['n']} cells), so the form says {FORM_VERDICT[card['verdict']]}. "
+              f"The bar is the claim's own wording (more than the summed std), and the rule is self-tested on the "
+              f"paper's numbers. Caveats: it was written after seeing the data, and Sliding Window has one mask sample, "
+              f"so its std is 0. The pre-registered overall verdict stays {j['overall']}.", ""]
     lines += check_section()
     lines += ["## Runs", ""] + [f"- `{f}`: {json.dumps(m, sort_keys=True)}" for f, m in zip(ours["files"], ours["runs"])] + [""]
     return "\n".join(lines), sections

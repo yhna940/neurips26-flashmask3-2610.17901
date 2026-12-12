@@ -28,10 +28,13 @@ Intern Repro Hackathon.
 ## Verdict
 
 <!-- VERDICT:START -->
-**Overall: consistent** (the weakest of the claims below). **On the hackathon form: inconclusive**, because the form has no word for a claim whose direction holds but not at the stated strength (Table 6); see "Decisions made after the first measurement" in REPORT.md.
+**On the hackathon form: verified**, judged on the claim list's claim for this paper (Table 6: FlashMask-3 ahead of FlexAttention and MagiAttention by more than the summed std in all 9 Sliding Window / Causal Document / Document settings): 9/9 cells. That check was added on 2026-12-12, after the measurements, from numbers already measured; see "Decisions made after the first measurement" in REPORT.md.
+
+**Pre-registered overall: consistent** (the weakest of the claims below, by the rules committed before the first measurement; unchanged).
 
 | Claim | Paper | Ours | Verdict |
 |---|---|---|---|
+| Claim list (added after measurement): FlashMask-3 > FlexAttention and MagiAttention by more than the summed std, 9 settings | 9/9 | 9/9 | verified |
 | Fig. 5: FlashMask-3 vs FlashMask, geomean fwd+bwd TFLOPs/s gain | +82.6% (range +44.9% to +140.5%) | +83.5% (range +48.7% to +142.5%, 36/36 cells) | verified |
 | Fig. 5: FlashMask-3 vs FlexAttention, geomean fwd+bwd TFLOPs/s gain | +55.3% (range +33.6% to +70.5%) | +50.3% (range +23.7% to +68.0%, 36/36 cells) | verified |
 | Fig. 5: FlashMask-3 vs MagiAttention, geomean fwd+bwd TFLOPs/s gain | +15.0% (range +2.0% to +44.1%) | +27.5% (range -2.0% to +92.8%, 33/33 cells) | verified |

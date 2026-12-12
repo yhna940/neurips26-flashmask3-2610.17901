@@ -172,8 +172,9 @@
 
   // Verdict in brief, under the hero.
   (function strip() {
-    document.getElementById("vs-word").textContent = D.overall;
-    document.getElementById("vs-form").textContent = `On the hackathon form: ${D.formVerdict}`;
+    document.getElementById("vs-word").textContent = D.formVerdict;
+    document.getElementById("vs-form").textContent =
+      `Claim-list check: ${D.card.clear} of ${D.card.n} settings (added after measurement). Pre-registered overall: ${D.overall}`;
     const pct = (x) => (x >= 0 ? "+" : "") + (x * 100).toFixed(1) + "%";
     const stats = D.gains.map((g) => [`Gain over ${g.name}`, pct(g.ours), `paper ${pct(g.paper)}, ${g.verdict}`]);
     stats.push(["Table 7, forward vs FlashMask", `${D.verdicts.table7Matches ?? "-"} of 15`, `cells within 0.10, ${D.verdicts.table7}`]);
@@ -221,7 +222,8 @@
   (function verdict() {
     const v = document.getElementById("verdict");
     const add = (html) => { const p = document.createElement("p"); p.innerHTML = html; v.appendChild(p); };
-    add(`Overall: <span class="word">${D.overall}</span>, the weakest of the claims below. On the hackathon form, which has only verified, falsified, and inconclusive: <span class="word">${D.formVerdict}</span>.`);
+    add(`On the hackathon form: <span class="word">${D.formVerdict}</span>. It is judged on the claim list's claim for this paper: in Table 6, FlashMask-3 leads FlexAttention and MagiAttention by more than the summed std in ${D.card.clear} of ${D.card.n} Sliding Window, Causal Document and Document settings. That check was added after the measurements.`);
+    add(`Pre-registered overall: <span class="word">${D.overall}</span>, the weakest of the claims below, by rules committed before the first measurement.`);
     for (const g of D.gains) {
       add(g.ours == null
         ? `Over ${g.name}: <span class="word">${g.verdict}</span> (${g.cells} cells measured).`

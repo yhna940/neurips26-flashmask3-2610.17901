@@ -35,7 +35,12 @@ window.REPRO = {
  },
  "measured": true,
  "overall": "consistent",
- "formVerdict": "inconclusive",
+ "formVerdict": "verified",
+ "card": {
+  "clear": 9,
+  "n": 9,
+  "verdict": "verified"
+ },
  "gains": [
   {
    "baseline": "flashmask",
