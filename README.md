@@ -57,11 +57,11 @@ closer to FA3 than published at 8K and 32K, so only 8 of 15 cells are within 0.0
 
 ## Takeaway
 
-<!-- To be written by the author (yhna940), not by the agent. -->
+On one H100, the headline gains reproduce: about +83% over FlashMask and +50% over FlexAttention, close to the paper. The FA3 comparison holds in direction, but our FlashMask-3 lands closer to FA3 than the paper reports.
 
 ## Why this concept
 
-<!-- To be written by the author (yhna940), not by the agent: why this concept was chosen for the explainer, what was confusing about it, and how the page explains it. -->
+Masked attention is used in so many places that a faster, more flexible mask kernel seemed especially meaningful to explain. What confused me was how one compact format could describe so many different masks and still tell the kernel which tiles it can skip. The page first shows how a mask is written as four numbers per key, then follows the kernel as it decides, tile by tile, whether to skip it, apply the mask, or compute it in full.
 
 ## Claims tested
 
