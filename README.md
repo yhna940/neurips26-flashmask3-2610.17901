@@ -1,12 +1,29 @@
+---
+title: FlashMask-3, reproduced
+emoji: 🎭
+colorFrom: gray
+colorTo: blue
+sdk: static
+app_file: explainer/index.html
+pinned: false
+license: mit
+short_description: FlashMask-3 tile skipping on Hopper, re-measured on H100
+tags:
+  - neurips-2026
+  - reproducibility
+  - modal
+---
+
 # Reproducing FlashMask-3 on one H100 (arXiv 2610.17901)
 
 Reproduction of the single-GPU kernel claims of **FlashMask-3: Efficient and Expressive
 Mask-Aware Distributed Attention** (Wang et al., NeurIPS 2026) for the NeurIPS 2026 x ML
 Intern Repro Hackathon.
 
-- Explainer: [yhna/flashmask3-repro-neurips26](https://huggingface.co/spaces/yhna/flashmask3-repro-neurips26)
+- Space (explainer page + this reproduction): [yhna/flashmask3-repro-neurips26](https://huggingface.co/spaces/yhna/flashmask3-repro-neurips26)
 - Kernel package: [yhna/flashmask3-kernel](https://huggingface.co/yhna/flashmask3-kernel)
 - Agent trace: [yhna/agent-trace-flashmask3-repro-neurips26](https://huggingface.co/datasets/yhna/agent-trace-flashmask3-repro-neurips26)
+- Entry point: `reproduce.sh`; summary numbers: [`results.json`](results.json)
 
 ## Verdict
 
@@ -41,6 +58,10 @@ closer to FA3 than published at 8K and 32K, so only 8 of 15 cells are within 0.0
 ## Takeaway
 
 <!-- To be written by the author (yhna940), not by the agent. -->
+
+## Why this concept
+
+<!-- To be written by the author (yhna940), not by the agent: why this concept was chosen for the explainer, what was confusing about it, and how the page explains it. -->
 
 ## Claims tested
 

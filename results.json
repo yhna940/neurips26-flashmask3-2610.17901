@@ -1,0 +1,25 @@
+{
+  "schema": "neurips26-repro/v1",
+  "claim_id": "2610.17901/figure-5",
+  "metric": "FlashMask-3 geomean fwd+bwd TFLOPs/s gain over FlashMask, 36 (mask, length) cells, H100",
+  "reported": 82.6,
+  "measured": 83.5,
+  "unit": "percent",
+  "tolerance": "verdict rule in scripts/make_report.py (committed dd96763 before measurement): geomean gain >= 75% of the paper's and FlashMask-3 ahead in >= 90% of cells",
+  "verdict": "inconclusive",
+  "verdict_reason": "Overall 'consistent' by the pre-registered rules: Fig. 5 (x3) and Table 7 verified; Table 6 holds in direction but only 8/15 cells are within 0.07. The form has no word for 'consistent', so it maps to inconclusive.",
+  "claims": [
+    {"claim": "Fig. 5 vs FlashMask, geomean gain %", "reported": 82.6, "measured": 83.5, "verdict": "verified"},
+    {"claim": "Fig. 5 vs FlexAttention, geomean gain %", "reported": 55.3, "measured": 50.3, "verdict": "verified"},
+    {"claim": "Fig. 5 vs MagiAttention, geomean gain %", "reported": 15.0, "measured": 27.5, "verdict": "verified"},
+    {"claim": "Table 6 FlashMask-3 / FA3, cells within 0.07", "reported": "15/15", "measured": "8/15", "verdict": "consistent"},
+    {"claim": "Table 7 FlashMask / FlashMask-3 forward, cells within 0.10", "reported": "15/15", "measured": "15/15", "verdict": "verified"}
+  ],
+  "entrypoint": "reproduce.sh",
+  "hardware": "1x H100 80GB HBM3 on Modal",
+  "runtime_min": 240,
+  "ran_on_modal": true,
+  "raw_results": ["results/nvidia_h100_80gb_hbm3/", "results/paper/paper_numbers.json"],
+  "logs": "logs/",
+  "agent_trace": "https://huggingface.co/datasets/yhna/agent-trace-flashmask3-repro-neurips26"
+}
