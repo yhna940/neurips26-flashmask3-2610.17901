@@ -188,6 +188,9 @@ from kernels import get_local_kernel
 fm3 = get_local_kernel(Path(snapshot_download("yhna/flashmask3-kernel")))
 ```
 
+End-to-end numbers for this build in a packed training step (document masks and a shared-prompt
+RL batch, against FA3 varlen and FlexAttention) are in [`e2e/`](e2e/README.md).
+
 ## Limitations
 
 - Context-parallel experiments and the end-to-end MoE run were not attempted.
